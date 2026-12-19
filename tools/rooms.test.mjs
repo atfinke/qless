@@ -130,3 +130,32 @@ test('a retried placement cannot move a tile from a newer grab',async()=>{
  assert.equal(duplicate.locks[0],host.id);
  assert.equal((await send('drop',{i:0,x:-2,y:3,lease:fresh})).notice,'');
 });
+
+test('new valid layouts celebrate once, and moving back does not restart the clock',async()=>{
+ const db=localDB(),board=[...'MVHDRXWCCOAA'].map((letter,id)=>({letter,id,x:(id%4-2)*60,y:(Math.floor(id/4)-1)*60,z:id}));
+ const allowed=b=>[0,60].includes(b[0].x)&&b[0].y===-120;
+ const api=async a=>(await roomApi(new Request('https://example.test/api/room',{method:'POST',body:JSON.stringify(a),headers:{'content-type':'application/json'}}),db,allowed)).json();
+ const startedAt=Date.now()-10000,host=await api({op:'create',board,startedAt});
+ assert.equal(host.startedAt,startedAt);
+ const guest=await api({op:'join',code:host.code});
+ const send=(p,op,extra={})=>api({op,code:host.code,token:p.token,...extra});
+ const drop=async (x,y)=>{
+  await send(host,'grab',{i:0,round:host.round});
+  return send(host,'drop',{i:0,x,y});
+ };
+ const first=await drop(0,-2);
+ assert.equal(first.wins.length,1);assert(first.solvedAt>=startedAt);
+ const again=await drop(0,-2);
+ assert.deepEqual(again.wins,first.wins);
+ const second=await drop(1,-2);
+ assert.equal(second.wins.length,2);assert.equal(second.solvedAt,first.solvedAt);
+ const back=await drop(0,-2);
+ assert.deepEqual(back.wins,second.wins);
+ assert.deepEqual((await send(guest,'sync')).wins,second.wins);
+ await send(host,'leave');
+ assert.deepEqual((await send(guest,'sync')).board,back.board);
+ const next=await api({op:'create',board:back.board,startedAt,solvedAt:back.solvedAt,wins:back.wins});
+ assert.deepEqual(next.wins,second.wins);assert.equal(next.solvedAt,first.solvedAt);
+ const reroll=await api({op:'roll',code:next.code,token:next.token,round:next.round,board});
+ assert.deepEqual(reroll.wins,[]);assert.equal(reroll.solvedAt,null);
+});

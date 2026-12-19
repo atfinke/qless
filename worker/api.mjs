@@ -1,3 +1,4 @@
+import {arrangementKey} from '../dist/rules.mjs';
 const faces=['MMLLBY','VFGKPP','HHNNRR','DFRLLW','RRDLGG','XKBSZN','WHHTTP','CCBTJD','CCMTTS','OIINNY','AEIOUU','AAEEOO'];
 const cell=60, MAX_SPAN=12, LIMIT=48, DAY=86400000, TTL=6500, PRESENCE=11000, MAX=8;
 const random=()=>crypto.randomUUID().replaceAll('-','');
@@ -62,7 +63,7 @@ export async function roomApi(req,db,isSolved=()=>false){
  try{
   const reader=req.body?.getReader();let chunks=[],size=0;
   if(!reader)return error('Missing request.',400);
-  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>5000){await reader.cancel();return error('Request too large.',413)}chunks.push(value)}
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>32768){await reader.cancel();return error('Request too large.',413)}chunks.push(value)}
   const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.byteLength}
   a=JSON.parse(new TextDecoder().decode(bytes));
  }catch{return error('Invalid request.',400)}
@@ -75,10 +76,17 @@ export async function roomApi(req,db,isSolved=()=>false){
   // Bounded cleanup of abandoned rooms; active rooms are never evicted.
   await query('DELETE FROM qrooms WHERE code IN (SELECT code FROM qrooms WHERE expires < ? LIMIT 12)',now).run();
   const fitted=fitBoard(board);
-  await query('INSERT INTO qrooms (code,expires,v,round,board,locks,solved_at) VALUES (?, ?, 0, 0, ?, ?, ?)',code,now+DAY,JSON.stringify(fitted),'{}',isSolved(fitted)?now:null).run();
+  const start=Number.isSafeInteger(a.startedAt)&&a.startedAt>1000000000000&&a.startedAt<=now?a.startedAt:0;
+  const validWinKey=key=>typeof key==='string'&&key.length<=125&&/^(?:\d{1,3},\d{1,3},[A-Z];){11}\d{1,3},\d{1,3},[A-Z]$/.test(key);
+  const wins=new Set(start&&Array.isArray(a.wins)?a.wins.slice(-240).filter(validWinKey):[]);
+  const previouslySolved=start&&Number.isSafeInteger(a.solvedAt)&&a.solvedAt>=start&&a.solvedAt<=now?a.solvedAt:null;
+  const openingWin=isSolved(fitted);
+  if(openingWin)wins.add(arrangementKey(fitted));
+  const solved=openingWin||wins.size?previouslySolved??now:null;
+  await query('INSERT INTO qrooms (code,expires,v,round,board,locks,solved_at,win_history) VALUES (?, ?, 0, ?, ?, ?, ?, ?)',code,now+DAY,start,JSON.stringify(fitted),'{}',solved,JSON.stringify([...wins])).run();
  }
  if(!hex(code,32))return error('The invite link is invalid.',404);
- const getRoom=()=>query('SELECT v,round,board,locks,expires,solved_at FROM qrooms WHERE code=? AND expires>?',code,now).first();
+ const getRoom=()=>query('SELECT v,round,board,locks,expires,solved_at,win_history FROM qrooms WHERE code=? AND expires>?',code,now).first();
  let row=await getRoom();
  if(!row)return error('This room closed. Start a new one.',404);
  let player,newPlayer=false;
@@ -110,13 +118,16 @@ export async function roomApi(req,db,isSolved=()=>false){
    "UPDATE qplayers SET seen=?,cursor=? WHERE token=? AND seen<=? AND (? IS NULL OR COALESCE(json_extract(cursor,'$.seq'),-1)<=?)",
    now,c,token,now,seq,seq).run();
  }else if(now-player.seen>2400)await query('UPDATE qplayers SET seen=? WHERE token=? AND seen<=?',now,token,now).run();
- let notice='', locks={}, board=[];
+ let notice='', locks={}, board=[], wins=[];
  for(let tries=0;tries<5;tries++){
   if(!row)return error('This room closed.',404);
   notice='';
   const previousLocks=Object.entries(JSON.parse(row.locks));
   locks=Object.fromEntries(previousLocks.filter(([,l])=>l.until>now));
   board=JSON.parse(row.board);
+  wins=JSON.parse(row.win_history);
+  // Older rooms stored only the first solve time. Seed their current winning layout.
+  if(row.solved_at&&!wins.length&&isSolved(board))wins.push(arrangementKey(board));
   const fitted=fitBoard(board);
   let dirty=fitted!==board||Object.keys(locks).length!==previousLocks.length;
   board=fitted;
@@ -140,13 +151,17 @@ export async function roomApi(req,db,isSolved=()=>false){
    if(a.round!==row.round)notice='The dice were already rerolled.';
    else if(Object.keys(locks).length)notice='Wait until everyone puts their dice down.';
    else if(!next)notice='Couldn’t reroll that board.';
-   else {board=fitBoard(next);row.round=Math.max(now,row.round+1);row.solved_at=null;dirty=true}
+   else {board=fitBoard(next);row.round=Math.max(now,row.round+1);row.solved_at=null;wins=[];dirty=true}
   }else if(a.op==='sync'&&Array.isArray(a.held)){
    for(const i of a.held.slice(0,12))if(locks[i]?.id===player.id&&locks[i].until-now<TTL/2){locks[i].until=now+TTL;dirty=true}
   }
   if(!dirty)break;
-  if(!row.solved_at&&!Object.keys(locks).length&&isSolved(board))row.solved_at=now;
-  const result=await query('UPDATE qrooms SET v=v+1,round=?,board=?,locks=?,solved_at=? WHERE code=? AND v=?',row.round,JSON.stringify(board),JSON.stringify(locks),row.solved_at,code,row.v).run();
+  if(!Object.keys(locks).length&&isSolved(board)){
+   const key=arrangementKey(board);
+   if(!wins.includes(key))wins.push(key);
+   row.solved_at??=now;
+  }
+  const result=await query('UPDATE qrooms SET v=v+1,round=?,board=?,locks=?,solved_at=?,win_history=? WHERE code=? AND v=?',row.round,JSON.stringify(board),JSON.stringify(locks),row.solved_at,JSON.stringify(wins),code,row.v).run();
   if(result.meta.changes){row.v++;break}
   if(tries===4)return error('The board is busy. Try again.',409);
   row=await getRoom();
@@ -156,6 +171,6 @@ export async function roomApi(req,db,isSolved=()=>false){
   return json({left:true});
  }
  const {results}=await query('SELECT id,name,cursor FROM qplayers WHERE room=? AND seen>? ORDER BY id',code,now-PRESENCE).all();
- return json({code,id:player.id,...(newPlayer?{token}:{}),v:row.v,round:row.round,startedAt:row.round>1000000000000?row.round:row.expires-DAY,solvedAt:row.solved_at,board,locks:Object.fromEntries(Object.entries(locks).map(([k,l])=>[k,l.id])),notice,
+ return json({code,id:player.id,...(newPlayer?{token}:{}),v:row.v,round:row.round,startedAt:row.round>1000000000000?row.round:row.expires-DAY,solvedAt:row.solved_at,wins,board,locks:Object.fromEntries(Object.entries(locks).map(([k,l])=>[k,l.id])),notice,
   peers:results.map(p=>({...p,cursor:p.cursor?JSON.parse(p.cursor,(k,v)=>v?.hidden?null:v):null}))});
 }

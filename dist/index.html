@@ -155,7 +155,7 @@ dialog input::placeholder{color:var(--sheet-muted);opacity:1}
  </div>
 </dialog>
 <script type="module">
-import {wordsOnBoard} from "./rules.mjs";
+import {wordsOnBoard,arrangementKey} from "./rules.mjs";
 const $=id=>document.getElementById(id), table=$('table');
 const key='qless-tabletop-v5';
 // Face sets transcribed by owners of the physical game.
@@ -492,19 +492,21 @@ function lookupWords(words){
 $('close-review').onclick=()=>$('review').close();
 $('review').addEventListener('close',()=>{reviewRun++;$('check').removeAttribute('aria-busy')});
 function showVictory(at,animate=true){
- if(clockEnd!==null)return;
- finishClock(at);if($('review').open)$('review').close();msg('Solved!');if(animate)celebrate();
+ finishClock(at);msg('Solved!');if(animate)celebrate();
 }
 let autoRun=0;
 async function autoCheckSolo(){
  const run=++autoRun;
- if(roomState||staging||active.size||rolling||clockEnd!==null)return;
+ if(roomState||staging||active.size||rolling)return;
  const {complete,words}=wordsOnBoard(dice);
  if(!complete)return;
- const at=Date.now();
+ const at=Date.now(),signature=arrangementKey(dice);
+ if(soloWins.has(signature))return;
  try{
   const dict=await lookupWords(words.map(({word})=>word));
-  if(run===autoRun&&!roomState&&!staging&&!active.size&&!rolling&&words.every(({word})=>dict.has(word)))showVictory(at);
+  if(run===autoRun&&!roomState&&!staging&&!active.size&&!rolling&&words.every(({word})=>dict.has(word))&&!soloWins.has(signature)){
+   soloWins.add(signature);showVictory(at);storeClock();
+  }
  }catch{/* Manual Check can still retry the word list. */}
 }
 function reviewState(state,title='',detail='',retry=false){
@@ -525,7 +527,7 @@ function wordVerdict(ok){
 async function checkWords(){
  const dialog=$('review'),list=$('review-list'),btn=$('check');
  const board=()=>roomState?.board??dice,boardKey=()=>board().map(d=>[d.letter,d.x,d.y].join(',')).join('|');
- const run=++reviewRun,checkedAt=Date.now();
+ const run=++reviewRun;
  const key=boardKey(),{overlap,words,complete}=wordsOnBoard(board());
  list.replaceChildren();$('review-note').textContent='';
  if(active.size||rolling||overlap||Object.keys(roomState?.locks??{}).length){
@@ -539,41 +541,37 @@ async function checkWords(){
   if(run!==reviewRun)return;
   if(key!==boardKey()){reviewState('changed','Board changed','Check the new arrangement.',true);return}
   const unique=[...new Set(words.map(({word})=>word))],valid=unique.every(word=>dict.has(word));
-  if(complete&&valid&&(!roomState||roomState.solvedAt)){
-   showVictory(roomState?.solvedAt??checkedAt);
-   if(dialog.open)dialog.close();
-   return;
-  }
   for(const word of unique){
    const li=document.createElement('li'),spelling=document.createElement('strong');
    spelling.textContent=word;li.append(spelling,wordVerdict(dict.has(word)));list.append(li);
   }
   if(valid&&!complete)$('review-note').textContent='Connect all 12 dice.';
-  if(valid&&complete&&roomState)$('review-note').textContent='Waiting for the room to catch up.';
   reviewState('results');
  }catch{if(run===reviewRun)reviewState('error','Word list unavailable','Try again in a moment.',true)}
  finally{clearTimeout(pending);if(run===reviewRun)btn.removeAttribute('aria-busy')}
 }
 $('check').onclick=checkWords;$('review-retry').onclick=checkWords;
-let roomState=null, lastCursor=null, solo=null, roomTimer=null, roomPending=false, badInvite=false;
-let staging=false,roomAttempt=0,parkedRoom=null,parkedTimer=0,retrySeat=null;
-let clockOn=true,clockStart=Date.now(),clockEnd=null,soloClock;
+let roomState=null, lastCursor=null, roomTimer=null, roomPending=false, badInvite=false;
+let staging=false,roomAttempt=0,retrySeat=null;
+let clockOn=true,clockStart=Date.now(),clockEnd=null,soloWins=new Set();
 try{
  clockOn=localStorage.getItem('qless-clock-on')!=='off';
  const saved=JSON.parse(localStorage.getItem(key+'-clock') ?? localStorage.getItem('qless-clock-solo'));
  if(Number.isFinite(saved?.start)&&saved.start>0&&saved.start<=Date.now()){
   clockStart=saved.start;clockEnd=Number.isFinite(saved.end)?saved.end:null;
+  if(Array.isArray(saved.wins))soloWins=new Set(saved.wins);
  }
 }catch{}
-function storeClock(){if(!roomState)try{localStorage.setItem(key+'-clock',JSON.stringify({start:clockStart,end:clockEnd}))}catch{}}
+function storeClock(){if(!roomState)persistClock(clockStart,clockEnd,[...soloWins]);}
+function persistClock(start,end,wins){try{localStorage.setItem(key+'-clock',JSON.stringify({start,end,wins}))}catch{}}
 function paintClock(){
  const el=$('clock'),end=clockEnd,seconds=Math.max(0,Math.floor(((end??Date.now())-clockStart)/1000));
- el.hidden=!clockOn||staging;el.classList.toggle('solved',end!==null);
+ el.hidden=!clockOn;el.classList.toggle('solved',end!==null);
  const h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60;
  el.textContent=(h?h+':':'')+String(m).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
  $('clock-toggle').setAttribute('aria-pressed',String(clockOn));
 }
-function resetClock(at){clockStart=Number.isFinite(at)?at:Date.now();clockEnd=null;storeClock();paintClock()}
+function resetClock(at){clockStart=Number.isFinite(at)?at:Date.now();clockEnd=null;if(!roomState)soloWins.clear();storeClock();paintClock()}
 function finishClock(at){if(clockEnd===null){clockEnd=at;storeClock();paintClock()}}
 $('clock-toggle').onclick=()=>{clockOn=!clockOn;try{localStorage.setItem('qless-clock-on',clockOn?'on':'off')}catch{}paintClock()};
 setInterval(()=>{if(clockOn&&clockEnd===null)paintClock()},250);
@@ -847,8 +845,9 @@ function applyRoom(r){
  const s=roomState;
  if(!s||r.v<s.v)return;
  const rerolled=r.round!==s.round, old=copy();
+ const wins=r.wins??[],freshWin=wins.length>0&&(rerolled||wins.length>s.wins.length);
  const geometry=r.board.some((d,i)=>d.x!==s.board[i]?.x||d.y!==s.board[i]?.y);
- Object.assign(s,{v:r.v,round:r.round,locks:r.locks,board:r.board,solvedAt:r.solvedAt,startedAt:r.startedAt});
+ Object.assign(s,{v:r.v,round:r.round,locks:r.locks,board:r.board,solvedAt:r.solvedAt,startedAt:r.startedAt,wins});
  if(rerolled){
   s.pending.clear();active.clear();table.classList.remove('is-dragging');carries.clear();
   elements.forEach((_,i)=>clearCarry(i));
@@ -889,7 +888,7 @@ function applyRoom(r){
   if(holder)el.style.setProperty('--holder',playerColor(holder));
  });
  renderPeers(r.peers);
- if(r.solvedAt)showVictory(r.solvedAt,Date.now()-r.solvedAt<6000);
+ if(r.solvedAt){if(freshWin)showVictory(r.solvedAt);else finishClock(r.solvedAt);}
 }
 async function api(body){
  const res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(6000)});
@@ -901,12 +900,19 @@ function setLink(code){
  const url=new URL(location.href);if(code)url.searchParams.set('room',code);else url.searchParams.delete('room');
  window.history.replaceState(null,'',url);
 }
-function stashSolo(){
- if(solo)return;
- solo=copy();soloClock=[clockStart,clockEnd];active.clear();table.classList.remove('is-dragging');
+function clearDrags(){
+ if(!active.size)return false;
+ const pointers=[...active];
+ active.clear();table.classList.remove('is-dragging');
+ for(const [id,drag] of pointers){
+  cancelAnimationFrame(drag.frame);
+  if(table.hasPointerCapture(id))table.releasePointerCapture(id);
+ }
+ return true;
 }
 function showRoomSetup(){
- stashSolo();staging=true;dice=[];mount();paintClock();roomUI();$('rooms').showModal();
+ if(clearDrags())mount();
+ staging=true;roomUI();$('rooms').showModal();
 }
 function rememberRoom(r,name){
  try{sessionStorage.setItem('qless-seat:'+r.code,JSON.stringify({token:r.token,name}))}catch{}
@@ -916,11 +922,11 @@ function savedSeat(){
 }
 function forgetRoom(code){try{sessionStorage.removeItem('qless-seat:'+code)}catch{}}
 function showRoom(r,name){
- staging=false;clearTimeout(roomTimer);clearTimeout(parkedTimer);parkedRoom=null;
- roomState={code:r.code,token:r.token,id:r.id,name,v:-1,round:r.round,board:r.board,locks:r.locks,startedAt:r.startedAt,pending:new Map(),netSeq:0,healthSeq:0,failures:0,closed:false};
+ staging=false;clearTimeout(roomTimer);
+ roomState={code:r.code,token:r.token,id:r.id,name,v:-1,round:r.round,board:r.board,locks:r.locks,startedAt:r.startedAt,wins:r.wins??[],pending:new Map(),netSeq:0,healthSeq:0,failures:0,closed:false};
  $('room-status').textContent='';setLink(r.code);rememberRoom(r,name);paintRoomHealth('ok');
  dice=r.board.map(d=>({...d}));mount();resetClock(r.startedAt);applyRoom({...r,peers:r.peers??[]});
- roomUI();encourageFastPoll();queuePoll(0);
+ persistShared();roomUI();encourageFastPoll();queuePoll(0);
 }
 async function openRoom(join,resume=null){
  if(roomPending||!staging)return;
@@ -935,7 +941,7 @@ async function openRoom(join,resume=null){
     if(e.status===401||e.status===404){forgetRoom(code);retrySeat=null;if(attempt===roomAttempt){roomPending=false;return openRoom(true)}return}
     throw e;
    }
-  }else r=await api({op:join?'join':'create',code,name,board:join?undefined:solo.dice});
+  }else r=await api(join?{op:'join',code,name}:{op:'create',name,board:copy().dice,startedAt:clockStart,solvedAt:clockEnd,wins:[...soloWins].slice(-240)});
   if(attempt!==roomAttempt){
    api({op:'leave',code:r.code,token:r.token}).catch(()=>{});
    return;
@@ -947,14 +953,6 @@ async function openRoom(join,resume=null){
   badInvite=join&&(e.status===404||e.status===409&&e.message==='This room is full.');
   $('room-status').textContent=badInvite&&e.status===404?'Ask for a fresh invite link.':e instanceof SyntaxError||e.name==='TimeoutError'||e instanceof TypeError?'Couldn’t connect. Try again.':e.message;
  }finally{if(attempt===roomAttempt){roomPending=false;roomUI()}}
-}
-async function syncParked(p){
- if(parkedRoom!==p)return;
- try{
-  const r=await api({op:'sync',code:p.code,token:p.token,cursor:null,cursorSeq:p.cursorSeq});
-  if(parkedRoom===p&&r.v>=p.v)Object.assign(p,r);
- }catch(e){if(parkedRoom===p&&(e.status===401||e.status===404))parkedRoom=null}
- if(parkedRoom===p)parkedTimer=setTimeout(()=>syncParked(p),document.hidden?30000:8000);
 }
 function paintRoomHealth(mode,s=roomState,seq=0){
  if(s){
@@ -1006,13 +1004,12 @@ document.addEventListener('visibilitychange',refreshConnection);
 $('room-rejoin').onclick=()=>{restoreSolo({preserveInvite:true});showRoomSetup()};
 $('mode-together').onclick=()=>{
  if(roomState){roomUI();$('rooms').showModal();return}
- if(parkedRoom){const p=parkedRoom;stashSolo();showRoom(p,p.name);return}
  showRoomSetup();
 };
-$('mode-solo').onclick=()=>{if(roomState||staging)restoreSolo({keep:!!roomState});};
+$('mode-solo').onclick=()=>{if(roomState||staging)restoreSolo();};
 $('rooms').addEventListener('close',()=>{
  $('invite-fallback').hidden=true;
- if(staging&&!roomState)restoreSolo({preserveInvite:true});
+ if(staging&&!roomState&&!$('rooms').open)restoreSolo();
  if(roomState)$('room-status').textContent='';
 });
 $('close-room').onclick=()=>{saveName();$('rooms').close()};
@@ -1027,22 +1024,31 @@ $('invite').onclick=async()=>{
   copiedTimer=setTimeout(()=>{button.textContent='Copy Invite'},1800);
  }catch{const field=$('invite-url');field.value=location.href;$('invite-fallback').hidden=false;field.focus();field.select()}
 };
-function restoreSolo({keep=false,preserveInvite=false}={}){
+function persistShared(){
+ if(!roomState)return;
+ try{localStorage.setItem(key,JSON.stringify({dice:roomState.board}))}catch{}
+ persistClock(roomState.startedAt,roomState.solvedAt??null,roomState.wins);
+}
+window.addEventListener('pagehide',persistShared);
+function restoreSolo({preserveInvite=false}={}){
  ++roomAttempt;roomPending=false;staging=false;
  clearTimeout(copiedTimer);$('invite').textContent='Copy Invite';
  const current=roomState;
- if(current&&keep){
-  const p=parkedRoom={...current,cursorSeq:++cursorSeq};
-  cursorKey='';syncParked(p);
- }else if(current){
-  clearTimeout(parkedTimer);parkedRoom=null;forgetRoom(current.code);act({op:'leave'});
+ if(current){
+  // Fork the last confirmed resting board, not anyone’s in-flight drag.
+  dice=current.board.map(d=>({...d}));
+  clockStart=current.startedAt;clockEnd=current.solvedAt??null;soloWins=new Set(current.wins);
+  forgetRoom(current.code);
+  void api({op:'leave',code:current.code,token:current.token,cursor:null}).catch(()=>{});
  }
- roomState=null;badInvite=false;clearTimeout(roomTimer);pollAt=Infinity;lastCursor=null;paintRoomHealth('ok');
+ roomState=null;badInvite=false;clearTimeout(roomTimer);pollAt=Infinity;lastCursor=null;cursorKey='';
+ paintRoomHealth('ok');
  if(!preserveInvite){setLink(null);retrySeat=null;}
- active.clear();table.classList.remove('is-dragging');carries.clear();renderPeers([]);
-
- if(solo){({dice}=solo);solo=null;[clockStart,clockEnd]=soloClock;mount()}
- paintClock();$('room-status').textContent='';roomUI();if($('rooms').open)$('rooms').close();
+ const held=clearDrags();carries.clear();renderPeers([]);
+ if(current||held)mount();
+ save();storeClock();paintClock();$('room-status').textContent='';roomUI();
+ if($('rooms').open)$('rooms').close();
+ if(!preserveInvite)autoCheckSolo();
 }
 $('leave-room').onclick=()=>restoreSolo();
 
@@ -1067,7 +1073,9 @@ try{
  }
 }catch{}
 if(!dice.length){dice=spread(roll());resetClock();save()}
-mount();if(roomId()){
+mount();
+if(clockEnd!==null&&!soloWins.size){soloWins.add(arrangementKey(dice));storeClock();}
+if(roomId()){
  showRoomSetup();
  retrySeat=performance.getEntriesByType('navigation')[0]?.type==='reload'?savedSeat():null;
  if(retrySeat?.token)openRoom(true,retrySeat);

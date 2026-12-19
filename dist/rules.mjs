@@ -26,3 +26,9 @@ export function wordsOnBoard(dice,cell=60){
  }
  return {overlap:false,words,complete:used.size===dice.length&&visited.size===dice.length};
 }
+
+// Board identity ignores translation and the IDs of interchangeable letters.
+export function arrangementKey(board,cell=60){
+ const left=Math.min(...board.map(d=>d.x)),top=Math.min(...board.map(d=>d.y));
+ return board.map(({letter,x,y})=>Math.round((x-left)/cell)+','+Math.round((y-top)/cell)+','+letter).sort().join(';');
+}

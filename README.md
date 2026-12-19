@@ -2,7 +2,7 @@
 
 [Play the hosted game](https://qless.j3d1.chatgpt.site/)
 
-Roll 12 letter dice and arrange them into connected words of at least three letters. Play Solo, or choose Together to create an invite-only shared board. The book button checks words on demand; a valid finished board celebrates automatically.
+Roll 12 letter dice and arrange them into connected words of at least three letters. Play Solo, or choose Together to share your current board in an invite-only room. Switching to Solo keeps a local copy of the settled room board and leaves others’ game untouched. Opening someone else’s invite uses their board. The book button checks words on demand, even after a win. Each new valid layout celebrates once per roll.
 
 ## Run locally
 
