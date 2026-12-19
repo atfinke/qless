@@ -44,7 +44,6 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 #room-rejoin{border:0;background:#203f32;color:#fffdf5;border-radius:5px;padding:5px 8px;cursor:pointer}
 .dock{position:absolute;z-index:2;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px)}
 .toolbar{display:grid;grid-template-columns:repeat(4,44px);align-items:center;gap:4px;padding:5px;border:1px solid var(--line);background:#20342d;border-radius:15px;box-shadow:0 5px 18px #0b171343}
-.toolbar.shared{grid-template-columns:repeat(3,44px)}
 .toolbar .control{width:100%;padding-inline:4px}
 .icon-only .label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:330px){.toolbar{gap:2px}}
@@ -144,7 +143,7 @@ dialog input::placeholder{color:var(--sheet-muted);opacity:1}
 </style>
 </head><body><main>
 <div id="table" aria-label="Dice tabletop"></div><div id="room-health" hidden><span id="room-health-text" role="status"></span><button id="room-rejoin" type="button" hidden>Rejoin</button></div>
-<header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><div class="header-meta"><div id="room-count" role="status" aria-atomic="true" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="3.2"/><path d="M3.2 16.8v-.7a6.8 6.8 0 0 1 13.6 0v.7a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2Z"/></svg><span id="room-count-number" aria-hidden="true"></span><span id="room-count-label" class="sr-only"></span></div><div id="clock" role="timer" aria-label="Elapsed time"></div></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls"><button id="roll" class="control icon-only" type="button" title="Reroll all dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01" stroke-width="2.4"/></svg><span class="label">Reroll</span></button><button id="center" class="control icon-only" type="button" title="Center dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3"/><circle cx="12" cy="12" r="2"/></svg><span class="label">Center</span></button><button id="check" class="control icon-only" type="button" title="Check Words" aria-label="Check Words"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.7c-2.6-2.4-5.5-2.9-9-1.6v13.2c3.5-1.3 6.4-.8 9 1.6 2.6-2.4 5.5-2.9 9-1.6V5.1c-3.5-1.3-6.4-.8-9 1.6Zm0 0v13.2"/><path d="M6.5 9.2c1.1-.1 2.1.2 3 .8m5 0c.9-.6 1.9-.9 3-.8"/></svg></button><button id="clock-toggle" class="control icon-only" type="button" title="Show timer" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/></svg><span class="label">Show timer</span></button></nav></div><p id="status" class="sr-only" role="status">Drag dice anywhere or use arrow keys on a focused die.</p>
+<header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><div class="header-meta"><div id="room-count" role="status" aria-atomic="true" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="3.2"/><path d="M3.2 16.8v-.7a6.8 6.8 0 0 1 13.6 0v.7a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2Z"/></svg><span id="room-count-number" aria-hidden="true"></span><span id="room-count-label" class="sr-only"></span></div><div id="clock" role="timer" aria-label="Elapsed time"></div></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls"><button id="roll" class="control icon-only" type="button" title="Reroll all dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01" stroke-width="2.4"/></svg><span class="label">Reroll</span></button><button id="center" class="control icon-only" type="button" title="Center board"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3"/><circle cx="12" cy="12" r="2"/></svg><span class="label">Center</span></button><button id="check" class="control icon-only" type="button" title="Check Words" aria-label="Check Words"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.7c-2.6-2.4-5.5-2.9-9-1.6v13.2c3.5-1.3 6.4-.8 9 1.6 2.6-2.4 5.5-2.9 9-1.6V5.1c-3.5-1.3-6.4-.8-9 1.6Zm0 0v13.2"/><path d="M6.5 9.2c1.1-.1 2.1.2 3 .8m5 0c.9-.6 1.9-.9 3-.8"/></svg></button><button id="clock-toggle" class="control icon-only" type="button" title="Show timer" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/></svg><span class="label">Show timer</span></button></nav></div><p id="status" class="sr-only" role="status">Drag dice anywhere or use arrow keys on a focused die.</p>
 </main>
 <dialog id="review" aria-labelledby="review-title">
  <header class="dialog-head"><h2 id="review-title">Word Check</h2><button id="close-review" type="button" class="dialog-action close-action" autofocus>Done</button></header>
@@ -169,20 +168,25 @@ const $=id=>document.getElementById(id), table=$('table');
 const key='qless-tabletop-v5';
 // Face sets transcribed by owners of the physical game.
 const faces=['MMLLBY','VFGKPP','HHNNRR','DFRLLW','RRDLGG','XKBSZN','WHHTTP','CCBTJD','CCMTTS','OIINNY','AEIOUU','AAEEOO'];
-const cell=60, sharedX=4, sharedY=3, spanMax=12, coordMax=48, snap=n=>Math.round(n/cell)*cell;
+import {cell,cap,bounds,closest,axisFrame,dragAxis} from "./board.mjs";
+const sharedX=4,sharedY=3;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let scale=1,originX=0,originY=0,boardW=0,boardH=0,boardLeft=0,boardTop=0;
 let viewFrame=0;
-const cap=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
 const frameGain=(at60,ms)=>1-Math.pow(1-at60,ms*60/1000);
-function axisFrame(values,half){
- const lo=Math.min(...values),hi=Math.max(...values),span=Math.max(half*2,hi-lo);
- const left=cap(-half,hi-span,lo);return [left,left+span];
+let viewAnchor=[0,0];
+function boardForDrop(){return roomState?.board??dice}
+function dropCell(i,x,y){
+ const board=boardForDrop();
+ const [l,r,t,b]=bounds(board,i);
+ return [cap(x,l,r),cap(y,t,b)];
 }
-function moveLimits(i){
- const rest=roomState.board.filter((_,j)=>j!==i),xs=rest.map(d=>d.x/cell),ys=rest.map(d=>d.y/cell);
- return {left:Math.max(-coordMax,Math.max(...xs)-spanMax),right:Math.min(coordMax,Math.min(...xs)+spanMax),
-  top:Math.max(-coordMax,Math.max(...ys)-spanMax),bottom:Math.min(coordMax,Math.min(...ys)+spanMax)};
+function localDrop(i,x,y,velocity=null){
+ const target=closest(dice,i,x,y);
+ if(!target)return;
+ landDie(i,target,velocity);
+ [dice[i].x,dice[i].y]=target;
+ layout(true);save();
 }
 function applyView(s,x,y){
  scale=Math.max(.05,s);originX=x;originY=y;
@@ -193,13 +197,13 @@ function applyView(s,x,y){
 function layout(smooth=false){
  cancelAnimationFrame(viewFrame);viewFrame=0;
  const r=table.getBoundingClientRect();boardW=r.width;boardH=r.height;boardLeft=r.left;boardTop=r.top;
- const x=Math.max(0,...dice.map(d=>Math.abs(d.x))),y=Math.max(0,...dice.map(d=>Math.abs(d.y)));
- let next=Math.min(boardW>=700?1:.89,boardW/320,boardH/295,boardW/2/(x+30),boardH/2/(y+30)),ox=0,oy=0;
- if(roomState){
-  const board=roomState.board,[l,h]=axisFrame(board.map(d=>d.x/cell),sharedX),[t,b]=axisFrame(board.map(d=>d.y/cell),sharedY);
-  ox=(l+h)*cell/2;oy=(t+b)*cell/2;
-  next=Math.min(1,(boardW-12)/((h-l+1)*cell),(boardH-12)/((b-t+1)*cell));
- }
+ const points=[...boardForDrop(),...Array.from(active.values())
+  .filter(a=>a.target&&a.started&&!a.dropping)
+  .map(a=>({x:a.target[0]*cell,y:a.target[1]*cell}))];
+ if(!points.length)return;
+ const x=axisFrame(points.map(d=>d.x),sharedX*2+1,viewAnchor[0]);
+ const y=axisFrame(points.map(d=>d.y),sharedY*2+1,viewAnchor[1]);
+ const ox=x.center,oy=y.center,next=Math.min(1,(boardW-12)/x.size,(boardH-12)/y.size);
  if(next===scale&&ox===originX&&oy===originY&&table.style.getPropertyValue('--die'))return;
  if(!smooth||reduced.matches){applyView(next,ox,oy);paint();requestNetworkDraw();return}
  const from=[scale,originX,originY],began=performance.now();
@@ -211,49 +215,12 @@ function layout(smooth=false){
  };
  viewFrame=requestAnimationFrame(step);
 }
-// Soft travel only at the real screen or the room's maximum readable spread.
-function soften(v,min,max){
- const edge=cap(v,min,max),outside=v-edge;
- return edge+Math.sign(outside)*15*(1-Math.exp(-Math.abs(outside)/42));
-}
 let dice=[],elements=[],active=new Map(),serial=0;
-function nearestOpen(x,y,i){
- const dieWidth=54*scale, halfX=Math.max(0,(boardW-dieWidth)/2/scale),halfY=Math.max(0,(boardH-dieWidth)/2/scale);
- const startX=Math.round(x/cell),startY=Math.round(y/cell);
- const held=new Map([...active.values()].map(a=>[a.i,[a.homeX,a.homeY]]));
- const occupied=new Set(dice.flatMap((d,j)=>{
-  if(j===i)return [];
-  const [dx,dy]=held.get(j)??[d.x,d.y];
-  return [Math.round(dx/cell)+','+Math.round(dy/cell)];
- }));
- let visible=null,visibleScore=Infinity;
- const mx=Math.floor(halfX/cell),my=Math.floor(halfY/cell);
- const minY=-my,maxY=my;
- for(let gy=minY;gy<=maxY;gy++)for(let gx=-mx;gx<=mx;gx++){
-  if(occupied.has(gx+','+gy))continue;
-  const px=gx*cell,py=gy*cell,d=(px-x)**2+(py-y)**2;
-  if(d<visibleScore){visibleScore=d;visible=[px,py]}
- }
- if(visible)return visible;
- const wanted=startX+','+startY;
- if(!occupied.has(wanted))return [startX*cell,startY*cell];
- let best=null,score=Infinity;
- for(let ring=1;ring<=occupied.size+1;ring++){
-  for(let gy=startY-ring;gy<=startY+ring;gy++)for(let gx=startX-ring;gx<=startX+ring;gx++){
-   if(Math.max(Math.abs(gx-startX),Math.abs(gy-startY))!==ring||occupied.has(gx+','+gy))continue;
-   const px=gx*cell,py=gy*cell,d=(px-x)**2+(py-y)**2;
-   if(d<score){score=d;best=[px,py]}
-  }
-  if(best&&((ring+.5)*cell)**2>score)return best;
- }
- return best;
-}
 const copy=()=>({dice:dice.map(d=>({...d}))});
 function save(){if(roomState)return;try{localStorage.setItem(key,JSON.stringify(copy()))}catch{}}
 function msg(t){$('status').textContent=t}
 function spread(letters){
- const mx=roomState?sharedX:Math.max(1,Math.floor((boardW/(2*scale)-29)/cell));
- const bottom=roomState?sharedY:Math.max(2,Math.floor((boardH/(2*scale)-29)/cell)),top=-bottom;
+ const mx=sharedX,bottom=sharedY,top=-bottom;
  const slots=[];
  for(let y=top;y<=bottom;y++)for(let x=-mx;x<=mx;x++)slots.push({x:x*cell,y:y*cell});
  // Prefer a loose pile near the middle, but expand on crowded boards.
@@ -277,30 +244,28 @@ function mount(){
  elements=dice.map((d,i)=>{
   const e=document.createElement('button');e.className='die';e.type='button';e.dataset.die=String(i);e.innerHTML='<span class="die-face die-front"></span><span class="die-ring" aria-hidden="true"></span>';e.firstChild.textContent=d.letter;e.setAttribute('aria-label',d.letter+' die');
   e.onkeydown=event=>{const offset={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];if(!offset||rolling||active.size)return;event.preventDefault();
+   const target=dropCell(i,d.x/cell+offset[0],d.y/cell+offset[1]);
    if(roomState){
     if(roomState.locks[i]||roomState.pending.has(i)||roomState.closed)return;
-    const target=[(snap(d.x)+offset[0]*cell)/cell,(snap(d.y)+offset[1]*cell)/cell];
-    const b=moveLimits(i);if(target[0]<b.left||target[0]>b.right||target[1]<b.top||target[1]>b.bottom)return;
     const session=roomState,lease=newLease();
     act({op:'grab',i,lease,round:session.round}).then(ok=>{if(ok&&roomState===session)act({op:'drop',i,lease,x:target[0],y:target[1]})});return;
    }
-   [d.x,d.y]=nearestOpen(snap(d.x)+offset[0]*cell,snap(d.y)+offset[1]*cell,i);draw(i);save();autoCheckSolo()};
+   localDrop(i,...target);autoCheckSolo()};
   table.append(e);return e;
  });
  serial=Math.max(0,...dice.map(d=>d.z));layout();paint();
 }
 function center(){
- if(!dice.length)return;
- const x=dice.map(d=>d.x),y=dice.map(d=>d.y);
- const dx=snap((Math.min(...x)+Math.max(...x))/2),dy=snap((Math.min(...y)+Math.max(...y))/2);
- for(const d of dice){d.x-=dx;d.y-=dy}paint();save()
+ const board=boardForDrop();
+ viewAnchor=["x","y"].map(axis=>axisFrame(board.map(d=>d[axis]),1).center);
+ layout(true);
 }
 let rolling=false,rollGeneration=0;
 
 function animateRoll(old,shared,startedAt){
  const rollRun=++rollGeneration;resetClock(startedAt);
  rolling=true;
- const pile=shared??spread(roll());
+ const pile=shared??spread(roll());viewAnchor=[0,0];
  dice.forEach((d,i)=>Object.assign(d,pile[i]));
  layout();
  const finishes=[];
@@ -335,15 +300,6 @@ function renderPose(i,p){
  el.style.transform=position({x,y:y-(reduced.matches?0:8*lift)})+
   (reduced.matches?'':' perspective(340px) rotateX('+pitch+'deg) rotateZ('+tilt+'deg) scale('+(1+lift*.10)+')');
 }
-function nearestShared(x,y,i,b){
- const taken=new Set(roomState.board.filter((_,j)=>j!==i).map(d=>d.x/cell+','+d.y/cell));
- let best=[x*cell,y*cell],distance=Infinity;
- for(let gy=b.top;gy<=b.bottom;gy++)for(let gx=b.left;gx<=b.right;gx++){
-  const d=(x-gx)**2+(y-gy)**2;
-  if(d<distance&&!taken.has(gx+','+gy)){best=[gx*cell,gy*cell];distance=d}
- }
- return best;
-}
 function landDie(i,target,velocity=null,pending=false){
  const el=elements[i],d=dice[i],end=[...target,0,0,0];
  el._waitingForDrop=pending;el.classList.add('landing');
@@ -359,7 +315,7 @@ table.onpointerdown=e=>{
  if(i<0||[...active.values()].some(a=>a.i===i)||roomState?.locks[i]||roomState?.pending.has(i)||roomState?.closed)return;
  cancelAnimationFrame(viewFrame);viewFrame=0;
  const d=dice[i],p=el._render??[d.x,d.y,0,0,0];
- const a={i,x:e.clientX,y:e.clientY,ox:p[0],oy:p[1],homeX:d.x,homeY:d.y,rx:0,ry:0,
+ const a={i,x:e.clientX,y:e.clientY,ox:p[0],oy:p[1],homeX:d.x,homeY:d.y,rx:0,ry:0,view:[scale,originX,originY],target:null,
   pose:[...p],v:[0,0,0,0,0],lean:i%2?1:-1,started:false};
  autoRun++;active.set(e.pointerId,a);table.setPointerCapture(e.pointerId);
  if(roomState){a.lease=newLease();a.claim=act({op:'grab',i,lease:a.lease,round:roomState.round}).then(ok=>{if(ok&&active.get(e.pointerId)===a)pokeRoom();return ok})}
@@ -367,7 +323,8 @@ table.onpointerdown=e=>{
 table.onpointermove=e=>{
  presence(e,true);
  const a=active.get(e.pointerId);if(!a||a.dropping)return;
- const dx=(e.clientX-a.x)/scale,dy=(e.clientY-a.y)/scale;
+ const [grabScale,grabX,grabY]=a.view;
+ const dx=(e.clientX-a.x)/grabScale,dy=(e.clientY-a.y)/grabScale;
  if(!a.started&&Math.hypot(dx,dy)<2)return;
  const el=elements[a.i];
  if(roomState)el.style.setProperty('--holder',playerColor(roomState.id));
@@ -380,15 +337,18 @@ table.onpointermove=e=>{
   el.classList.remove('landing','remote-moving');el.classList.add('moving');
   table.classList.add('is-dragging');dice[a.i].z=++serial;el.style.zIndex=serial;pokeRoom();
  }
- a.rx=dx;a.ry=dy;
+ const target=dropCell(a.i,
+  dragAxis(a.ox,e.clientX-a.x,e.clientX-boardLeft,boardW,grabScale,grabX),
+  dragAxis(a.oy,e.clientY-a.y,e.clientY-boardTop,boardH,grabScale,grabY));
+ if(target[0]!==a.target?.[0]||target[1]!==a.target?.[1]){
+  a.target=target;layout(true);
+ }
+ const [left,right,top,bottom]=bounds(boardForDrop(),a.i);
+ a.rx=cap(a.ox+dx,left*cell,right*cell)-a.ox;
+ a.ry=cap(a.oy+dy,top*cell,bottom*cell)-a.oy;
  if(!a.frame){a.lastFrame=performance.now();const tick=(now)=>{
   if(active.get(e.pointerId)!==a||a.dropping)return;
-  let tx=a.ox+a.rx,ty=a.oy+a.ry;
-  if(roomState){
-   const b=moveLimits(a.i),vx=boardW/(2*scale)-25,vy=boardH/(2*scale)-25;
-   tx=soften(soften(tx,b.left*cell,b.right*cell),originX-vx,originX+vx);
-   ty=soften(soften(ty,b.top*cell,b.bottom*cell),originY-vy,originY+vy);
-  }
+  const tx=a.ox+a.rx,ty=a.oy+a.ry;
   const dt=cap((now-a.lastFrame)/1000,.001,.042);a.lastFrame=now;
   if(reduced.matches){a.pose=[tx,ty,0,0,0];a.v.fill(0);renderPose(a.i,a.pose);a.frame=0;return}
   [a.pose[0],a.v[0]]=spring(a.pose[0],a.v[0],tx,dt,44);
@@ -409,8 +369,8 @@ async function release(e){
  if(![...active.values()].some(other=>other.started&&!other.dropping))table.classList.remove('is-dragging');
  const velocity=cancelled?null:a.v.map((v,k)=>cap(v,k<2?-850:-90,k<2?850:90));
  if(room){
-  const b=moveLimits(a.i),x=cap(Math.round((a.ox+a.rx)/cell),b.left,b.right),y=cap(Math.round((a.oy+a.ry)/cell),b.top,b.bottom);
-  if(a.started)landDie(a.i,cancelled?[a.homeX,a.homeY]:nearestShared(x,y,a.i,b),velocity,true);
+  const [x,y]=dropCell(a.i,...(a.target??[a.homeX/cell,a.homeY/cell]));
+  if(a.started)landDie(a.i,cancelled?[a.homeX,a.homeY]:(closest(room.board,a.i,x,y)??[a.homeX,a.homeY]),velocity,true);
   let uncertain=false;
   const drop={op:'drop',i:a.i,lease:a.lease,x,y};
   if(await a.claim&&active.get(e.pointerId)===a){
@@ -429,8 +389,8 @@ async function release(e){
  }else{
   active.delete(e.pointerId);
   if(a.started){
-   [d.x,d.y]=cancelled?[a.homeX,a.homeY]:nearestOpen(a.ox+a.rx,a.oy+a.ry,a.i);save();
-   landDie(a.i,[d.x,d.y],velocity);
+   if(cancelled){landDie(a.i,[a.homeX,a.homeY]);layout(true)}
+   else if(a.target)localDrop(a.i,...a.target,velocity);
   }
   autoCheckSolo();
  }
@@ -438,7 +398,7 @@ async function release(e){
 table.onpointerup=e=>{release(e);if(e.pointerType!=='touch')presence(e,true)};
 table.onpointercancel=release;table.onlostpointercapture=release;table.onpointerleave=e=>presence(e,false);
 $('roll').onclick=()=>{if(rolling||active.size)return;if(roomState){act({op:'roll',round:roomState.round,board:spread(roll())}).catch(()=>{});return}animateRoll(copy())};
-$('center').onclick=()=>{if(!rolling&&!active.size&&!roomState){elements.forEach((_,i)=>clearCarry(i));center()}};
+$('center').onclick=()=>{if(!rolling&&!active.size)center()};
 let confettiFrame=0;
 function cornerConfetti(w,h,colors,r=Math.random){
  const count=w<470?80:120;
@@ -844,7 +804,7 @@ function roomUI(){
  $('invite').hidden=!joined;$('leave-room').hidden=!joined&&!linked;$('leave-room').textContent=joined?'Leave Room':'Play Solo';
  $('leave-room').toggleAttribute('data-leave',joined);$('name-wrap').hidden=badInvite&&!joined;playerName.disabled=roomPending;
  const together=joined||staging;
- $('center').hidden=together;document.querySelector('.toolbar').classList.toggle('shared',together);
+
  $('mode-solo').setAttribute('aria-pressed',String(!together));
  $('mode-together').setAttribute('aria-pressed',String(together));
  for(const id of ['roll','clock-toggle','check'])$(id).disabled=staging;

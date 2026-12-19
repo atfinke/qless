@@ -1,11 +1,12 @@
 import {arrangementKey} from '../dist/rules.mjs';
+import {cell,MAX_SPAN,LIMIT,cap,bounds,closest} from '../dist/board.mjs';
 const faces=['MMLLBY','VFGKPP','HHNNRR','DFRLLW','RRDLGG','XKBSZN','WHHTTP','CCBTJD','CCMTTS','OIINNY','AEIOUU','AAEEOO'];
-const cell=60, MAX_SPAN=12, LIMIT=48, DAY=86400000, TTL=6500, PRESENCE=11000, MAX=8;
+const DAY=86400000, TTL=6500, PRESENCE=11000, MAX=8;
 const random=()=>crypto.randomUUID().replaceAll('-','');
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}});
 const error=(error,status)=>json({error},status);
 const hex=(s,len)=>typeof s==='string'&&s.length===len&&/^[a-f0-9]+$/.test(s);
-const validCoord=n=>Number.isInteger(n)&&Math.abs(n)<=48;
+const validCoord=n=>Number.isInteger(n)&&Math.abs(n)<=LIMIT;
 function validBoard(b){
  if(!Array.isArray(b)||b.length!==12)return null;
  let cells=new Set();
@@ -14,23 +15,6 @@ function validBoard(b){
   cells.add(d.x+','+d.y);
  }
  return cells.size===12?b.map(({id,letter,x,y})=>({id,letter,x,y,z:id})):null;
-}
-const cap=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
-function bounds(board,i){
- const rest=board.filter(d=>d.id!==i),x=rest.map(d=>d.x/cell),y=rest.map(d=>d.y/cell);
- return [Math.max(-LIMIT,Math.max(...x)-MAX_SPAN),Math.min(LIMIT,Math.min(...x)+MAX_SPAN),
-  Math.max(-LIMIT,Math.max(...y)-MAX_SPAN),Math.min(LIMIT,Math.min(...y)+MAX_SPAN)];
-}
-function closest(board,i,x,y,[l,r,t,b]=bounds(board,i)){
- const taken=new Set(board.filter(d=>d.id!==i).map(d=>d.x/cell+','+d.y/cell));
- x=cap(x,l,r);y=cap(y,t,b);
- let best=null,dist=Infinity;
- for(let gy=t;gy<=b;gy++)for(let gx=l;gx<=r;gx++){
-  if(taken.has(gx+','+gy))continue;
-  const d=(gx-x)**2+(gy-y)**2;
-  if(d<dist){dist=d;best=[gx*cell,gy*cell]}
- }
- return best;
 }
 function fitBoard(board){
  const xs=board.map(d=>d.x/cell).sort((a,b)=>a-b),ys=board.map(d=>d.y/cell).sort((a,b)=>a-b);
