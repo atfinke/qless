@@ -13,7 +13,7 @@ button,input{font:inherit}button,summary{touch-action:manipulation;color:inherit
 [hidden]{display:none!important}
 button:disabled{cursor:default}
 .icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.topbar{position:absolute;z-index:1;top:max(5px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));height:41px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;pointer-events:none}
+.topbar{position:absolute;z-index:1;top:max(5px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));height:41px;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);column-gap:4px;align-items:center;pointer-events:none}
 .brand{justify-self:start;display:flex;align-items:center;gap:8px;pointer-events:none}
 .play-mode{display:flex;align-items:stretch;gap:2px;padding:2px;grid-column:2;background:#20342d;border:1px solid #43594e;border-radius:11px;pointer-events:auto}
 .play-mode button{padding:0 12px;min-height:34px;min-width:49px;border:0;border-radius:8px;background:transparent;color:#c6d2c9;font-weight:700;font-size:.875rem;cursor:pointer}
@@ -24,13 +24,22 @@ body:has(#rooms[open]) #mode-together{background:#f4f2e4;color:var(--ink)}
 body:has(#rooms[open]) #mode-solo{background:transparent;color:#c6d2c9}
 .play-mode button:disabled{opacity:.52}
 @media(hover:hover){.play-mode button:not([aria-pressed=true]):not(:disabled):hover{background:#30463b;color:#f5f4e9}}
-@media(max-width:350px){.play-mode button{padding-inline:9px;min-width:44px}.play-mode button:last-child{min-width:73px}#clock{padding-inline:5px;font-size:.875rem}}
+
 
 .brand-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--mint);color:var(--ink);font-weight:850;transform:rotate(-8deg);box-shadow:0 2px 0 #8cae4a}
-#clock{grid-column:3;justify-self:end;padding:5px 9px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700;line-height:1.2;pointer-events:none}
+.header-meta{grid-column:3;justify-self:end;display:flex;align-items:center;justify-content:flex-end;gap:9px;white-space:nowrap}
+#room-count{display:inline-flex;align-items:center;gap:4px;color:#d8e4d9;font-size:.875rem;font-weight:720;font-variant-numeric:tabular-nums;line-height:1}
+#room-count svg{width:15px;height:15px;fill:currentColor;flex:none}
+#clock{padding:5px 9px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700;line-height:1.2;pointer-events:none}
 #clock.solved{background:var(--mint);color:var(--ink);border-color:var(--mint)}
 #clock-toggle[aria-pressed="true"]{color:var(--mint)}
 h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weight:820;letter-spacing:-.055em}
+@media(max-width:360px){
+ .topbar{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+ .brand-mark{width:26px;height:26px}h1{font-size:1.15rem}
+ .play-mode button{padding-inline:8px;min-width:44px}.play-mode button:last-child{min-width:72px}
+ .header-meta{gap:6px}#room-count{gap:3px}#clock{padding-inline:5px;font-size:.875rem}
+}
 #room-health{position:absolute;z-index:3;top:max(53px,calc(env(safe-area-inset-top) + 48px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;background:#f4f2e4;color:#20342d;border:1px solid #cdd0c1;border-radius:8px;font-size:.875rem;font-weight:720;white-space:nowrap}
 #room-rejoin{border:0;background:#203f32;color:#fffdf5;border-radius:5px;padding:5px 8px;cursor:pointer}
 .dock{position:absolute;z-index:2;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px)}
@@ -135,7 +144,7 @@ dialog input::placeholder{color:var(--sheet-muted);opacity:1}
 </style>
 </head><body><main>
 <div id="table" aria-label="Dice tabletop"></div><div id="room-health" hidden><span id="room-health-text" role="status"></span><button id="room-rejoin" type="button" hidden>Rejoin</button></div>
-<header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><div id="clock" role="timer" aria-label="Elapsed time"></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls"><button id="roll" class="control icon-only" type="button" title="Reroll all dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01" stroke-width="2.4"/></svg><span class="label">Reroll</span></button><button id="center" class="control icon-only" type="button" title="Center dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3"/><circle cx="12" cy="12" r="2"/></svg><span class="label">Center</span></button><button id="check" class="control icon-only" type="button" title="Check Words" aria-label="Check Words"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.7c-2.6-2.4-5.5-2.9-9-1.6v13.2c3.5-1.3 6.4-.8 9 1.6 2.6-2.4 5.5-2.9 9-1.6V5.1c-3.5-1.3-6.4-.8-9 1.6Zm0 0v13.2"/><path d="M6.5 9.2c1.1-.1 2.1.2 3 .8m5 0c.9-.6 1.9-.9 3-.8"/></svg></button><button id="clock-toggle" class="control icon-only" type="button" title="Show timer" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/></svg><span class="label">Show timer</span></button></nav></div><p id="status" class="sr-only" role="status">Drag dice anywhere or use arrow keys on a focused die.</p>
+<header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><div class="header-meta"><div id="room-count" role="status" aria-atomic="true" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="3.2"/><path d="M3.2 16.8v-.7a6.8 6.8 0 0 1 13.6 0v.7a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2Z"/></svg><span id="room-count-number" aria-hidden="true"></span><span id="room-count-label" class="sr-only"></span></div><div id="clock" role="timer" aria-label="Elapsed time"></div></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls"><button id="roll" class="control icon-only" type="button" title="Reroll all dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01" stroke-width="2.4"/></svg><span class="label">Reroll</span></button><button id="center" class="control icon-only" type="button" title="Center dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3"/><circle cx="12" cy="12" r="2"/></svg><span class="label">Center</span></button><button id="check" class="control icon-only" type="button" title="Check Words" aria-label="Check Words"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.7c-2.6-2.4-5.5-2.9-9-1.6v13.2c3.5-1.3 6.4-.8 9 1.6 2.6-2.4 5.5-2.9 9-1.6V5.1c-3.5-1.3-6.4-.8-9 1.6Zm0 0v13.2"/><path d="M6.5 9.2c1.1-.1 2.1.2 3 .8m5 0c.9-.6 1.9-.9 3-.8"/></svg></button><button id="clock-toggle" class="control icon-only" type="button" title="Show timer" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/></svg><span class="label">Show timer</span></button></nav></div><p id="status" class="sr-only" role="status">Drag dice anywhere or use arrow keys on a focused die.</p>
 </main>
 <dialog id="review" aria-labelledby="review-title">
  <header class="dialog-head"><h2 id="review-title">Word Check</h2><button id="close-review" type="button" class="dialog-action close-action" autofocus>Done</button></header>
@@ -841,7 +850,16 @@ function roomUI(){
  for(const id of ['roll','clock-toggle','check'])$(id).disabled=staging;
  $('room-title').textContent=joined?'Shared Board':badInvite?'Invite Unavailable':linked?'Join a Room':'Play Together';
 }
-function applyRoom(r){
+function paintRoomCount(peers){
+ const count=new Set([roomState.id,...peers.map(({id})=>id)]).size;
+ const value=String(count);
+ if($('room-count-number').textContent!==value){
+  $('room-count-number').textContent=value;
+  $('room-count-label').textContent=value+(count===1?' player connected':' players connected');
+ }
+ $('room-count').hidden=!!roomState.failures||roomState.closed;
+}
+function applyRoom(r,seq=0){
  const s=roomState;
  if(!s||r.v<s.v)return;
  const rerolled=r.round!==s.round, old=copy();
@@ -887,6 +905,7 @@ function applyRoom(r){
   el.classList.toggle('held',!!holder);
   if(holder)el.style.setProperty('--holder',playerColor(holder));
  });
+ if(seq>=(s.presenceSeq??0)){s.presenceSeq=seq;paintRoomCount(r.peers);}
  renderPeers(r.peers);
  if(r.solvedAt){if(freshWin)showVictory(r.solvedAt);else finishClock(r.solvedAt);}
 }
@@ -961,6 +980,7 @@ function paintRoomHealth(mode,s=roomState,seq=0){
   s.failures=mode==='retry'?s.failures+1:0;
   s.closed=mode==='closed';
  }
+ if(mode!=='ok'||!s)$('room-count').hidden=true;
  $('room-health').hidden=mode==='ok';
  $('room-health-text').textContent=mode==='closed'?'Room disconnected':mode==='retry'?'Reconnecting…':'';
  $('room-rejoin').hidden=mode!=='closed';
@@ -973,7 +993,7 @@ async function act(body,details=false){
   const r=await api({...body,code:s.code,token:s.token,cursor,cursorSeq,held:[...active.values()].filter(a=>!a.dropping).map(a=>a.i)});
   if(roomState!==s)return details?'rejected':false;
   const wasDown=s.failures>0;
-  paintRoomHealth('ok',s,seq);applyRoom(r);
+  paintRoomHealth('ok',s,seq);applyRoom(r,seq);
   if(r.notice){msg(r.notice);if($('rooms').open)$('room-status').textContent=r.notice}
   else if(wasDown)$('room-status').textContent='';
   return details?(r.notice?'rejected':'applied'):!r.notice;
