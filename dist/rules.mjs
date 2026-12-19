@@ -1,0 +1,28 @@
+export function wordsOnBoard(dice,cell=60){
+ const grid=new Map(), words=[], used=new Set();
+ for(const d of dice){
+  const x=Math.round(d.x/cell),y=Math.round(d.y/cell), id=x+','+y;
+  if(grid.has(id))return {overlap:true,words};
+  grid.set(id,d.letter);
+ }
+ for(const id of grid.keys()){
+  const [x,y]=id.split(',').map(Number);
+  for(const [dx,dy,label] of [[1,0,'Across'],[0,1,'Down']]){
+   if(grid.has((x-dx)+','+(y-dy)))continue;
+   let word='',n=0;
+   while(grid.has((x+dx*n)+','+(y+dy*n))){word+=grid.get((x+dx*n)+','+(y+dy*n));n++}
+   if(n>=3){words.push({word,label,x,y});for(let k=0;k<n;k++)used.add((x+dx*k)+','+(y+dy*k));}
+  }
+ }
+ words.sort((a,b)=>a.y-b.y||a.x-b.x||a.label.localeCompare(b.label));
+ const visited=new Set(), pending=grid.size?[grid.keys().next().value]:[];
+ while(pending.length){
+  const key=pending.pop();if(visited.has(key))continue;visited.add(key);
+  const [x,y]=key.split(',').map(Number);
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const next=(x+dx)+','+(y+dy);
+   if(grid.has(next)&&!visited.has(next))pending.push(next);
+  }
+ }
+ return {overlap:false,words,complete:used.size===dice.length&&visited.size===dice.length};
+}

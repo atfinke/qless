@@ -1,0 +1,8 @@
+node_modules/
+dist/server/
+.DS_Store
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+wordlist.local.txt

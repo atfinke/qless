@@ -1,0 +1,1 @@
+ALTER TABLE qrooms ADD COLUMN solved_at INTEGER;

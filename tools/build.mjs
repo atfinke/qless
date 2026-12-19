@@ -1,0 +1,25 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+const assets={};
+for(const name of ['index.html','rules.mjs','word-worker.mjs'])assets['/'+name]=await readFile('dist/'+name,'utf8');
+assets['/wordlist.txt']=await readFile(process.env.QLESS_WORDLIST||'examples/wordlist.txt','utf8');
+const worker=assets['/rules.mjs'].replace(/^export /gm,'')+'\n'+(await readFile('worker/api.mjs','utf8'))+'\nconst assets='+JSON.stringify(assets)+';\n'+`
+let dict;
+function isSolved(board){
+ const {complete,words}=wordsOnBoard(board);
+ if(!complete)return false;
+ dict??=new Set(assets['/wordlist.txt'].trim().toUpperCase().split(/\\s+/));
+ return words.every(({word})=>dict.has(word));
+}
+export default {async fetch(req,env){
+ const p=new URL(req.url).pathname;
+ if(p==='/api/room'){
+  try{return env.DB?await roomApi(req,env.DB,isSolved):error('Rooms aren’t available right now.',503)}
+  catch(e){console.error('Q-less room:',e.message);return error('Room connection interrupted. Try again.',503)}
+ }
+ if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405});
+ const body=assets[p==='/'?'/index.html':p];
+ if(typeof body!=='string')return new Response('Not found',{status:404});
+ return new Response(req.method==='HEAD'?null:body,{headers:{'Content-Type':p.endsWith('.txt')?'text/plain; charset=utf-8':p.endsWith('.mjs')?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':p.endsWith('.txt')?'public, max-age=604800':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+}};
+`;
+await mkdir('dist/server',{recursive:true});await writeFile('dist/server/index.js',worker);

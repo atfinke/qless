@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && node tools/preview.mjs",
+    "test": "node tools/build.mjs && node --test tools/*.test.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "name": "qless"
+}
