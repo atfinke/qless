@@ -18,6 +18,10 @@ function isSolved(board){
 }
 export default {async fetch(req,env){
  const p=new URL(req.url).pathname;
+ if(p==='/api/challenge'){
+  try{return env.DB?await challengeApi(req,env.DB,isSolved):error('Challenges are unavailable.',503)}
+  catch(e){console.error('Q-less challenge:',e.message);return error('Could not access this challenge.',503)}
+ }
  if(p==='/api/history'){
   try{return env.DB?await historyApi(req,env.DB,isSolved):error('History is unavailable.',503)}
   catch(e){console.error('Q-less history:',e.message);return error('Could not access game history.',503)}

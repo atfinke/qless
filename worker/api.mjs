@@ -128,6 +128,143 @@ export async function historyApi(req,db,isSolved=()=>false){
  }
  return json({saved:true});
 }
+async function listChallenges(db,device,offset){
+ const pageSize=25;
+ // Include earlier challenges even if they predate the invitation list.
+ // Retrieve only public host metadata and the caller's progress.
+ const {results}=await db.prepare(`
+  WITH visible AS (
+   SELECT code FROM qchallenges WHERE owner=?
+   UNION SELECT code FROM qattempts WHERE device=?
+   UNION SELECT code FROM qchallenge_views WHERE device=?
+  ), ranked AS (
+   SELECT c.code,c.name,c.rowid AS seq,c.owner=? AS owner,
+    json_extract(c.detail,'$.solvedAt') AS createdAt,
+    json_extract(c.detail,'$.elapsedMs') AS elapsedMs,
+    a.started_at,a.detail IS NOT NULL AS solved,
+    (SELECT COUNT(*) FROM qchallenge_reads r WHERE r.device=? AND r.code=c.code) AS receipts
+   FROM visible JOIN qchallenges c ON c.code=visible.code
+   LEFT JOIN qattempts a ON a.code=c.code AND a.device=?
+  ), page AS (
+   SELECT * FROM ranked ORDER BY createdAt DESC,seq DESC LIMIT ? OFFSET ?
+  )
+  SELECT page.*,EXISTS(
+   SELECT 1 FROM (SELECT * FROM ranked ORDER BY createdAt DESC,seq DESC LIMIT -1 OFFSET ?) older
+   WHERE (older.owner OR older.solved) AND older.receipts <
+    (SELECT COUNT(*) FROM qattempts WHERE code=older.code AND detail IS NOT NULL)
+  ) AS later_unread,CASE WHEN owner OR solved THEN
+   1+(SELECT COUNT(*) FROM qattempts WHERE code=page.code AND detail IS NOT NULL)
+   END AS total
+  FROM page ORDER BY createdAt DESC,seq DESC
+ `).bind(device,device,device,device,device,device,pageSize+1,offset,offset+pageSize).all();
+ const challenges=results.slice(0,pageSize).map(row=>{
+  const {code,name,createdAt,elapsedMs,total:count}=row;
+  const status=count!==null?'compare':row.started_at===null?'play':'resume';
+  // The viewer's own board is never stored as a read receipt.
+  const unseen=count===null?0:count-1-row.receipts;
+  return {code,name,createdAt,elapsedMs,owner:!!row.owner,status,count,unseen};
+ });
+ const more=results.length>pageSize;
+ // Only expose whether another page has a new board, never a non-solver's results.
+ if(more)return json({challenges,more,laterUnread:!!results[0].later_unread});
+ return json({challenges,more});
+}
+export async function challengeApi(req,db,isSolved=()=>false){
+ const a=await readAction(req);
+ if(a instanceof Response)return a;
+ const device=await deviceId(req);
+ if(!device)return error('This device has no history key.',401);
+ const query=(sql,...args)=>db.prepare(sql).bind(...args),now=Date.now();
+ const name=typeof a.name==='string'&&a.name.trim().slice(0,24)||'Player';
+ const offset=a.offset??0;
+ if(!Number.isSafeInteger(offset)||offset<0)return error('Invalid offset.',400);
+ if(a.op==='list')return listChallenges(db,device,offset);
+ if(a.op==='create'){
+  const board=validBoard(a.board),elapsedMs=a.elapsedMs??null,code=random();
+  if(!board||!isSolved(board))return error('A valid solution is required.',400);
+  if(elapsedMs!==null&&(!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>now))return error('Invalid solve time.',400);
+  await query('INSERT INTO qchallenges (code,owner,name,detail) VALUES (?,?,?,?)',
+   code,device,name,JSON.stringify(solution(board,now,elapsedMs))).run();
+  return json({code});
+ }
+ const {code,op}=a;
+ if(!['preview','open','start','submit','compare','seen'].includes(op))return error('Unknown challenge action.',400);
+ const host=hex(code,32)&&await query(`
+  SELECT owner,name,detail,EXISTS(
+   SELECT 1 FROM qchallenge_reads r WHERE r.device=? AND r.code=c.code AND r.board_id='host'
+  ) AS seen FROM qchallenges c WHERE code=?
+ `,device,code).first();
+ if(!host)return error('This challenge is unavailable.',404);
+ const original=JSON.parse(host.detail),owner=host.owner===device;
+ if(op==='start'){
+  if(owner)return error('You created this challenge.',409);
+  if(a.showTime!==undefined&&typeof a.showTime!=='boolean')return error('Invalid timer setting.',400);
+  await query('INSERT OR IGNORE INTO qattempts (code,device,name,started_at,show_time,board_id) VALUES (?,?,?,?,?,?)',
+   code,device,name,now,a.showTime===false?0:1,random()).run();
+ }
+ const attempt=await query('SELECT board_id,started_at,show_time,detail IS NOT NULL AS solved FROM qattempts WHERE code=? AND device=?',code,device).first();
+ const startedAt=attempt?.started_at??null,solved=owner||!!attempt?.solved;
+ if(op==='preview'||op==='open'){
+  const preview={name:host.name,elapsedMs:original.elapsedMs,startedAt,solved};
+  if(op==='preview')return json(preview);
+  if(!owner&&!attempt)await query('INSERT OR IGNORE INTO qchallenge_views (device,code) VALUES (?,?)',device,code).run();
+  const count=solved?(await query('SELECT 1+COUNT(*) AS n FROM qattempts WHERE code=? AND detail IS NOT NULL',code).first()).n:null;
+  return json({...preview,createdAt:original.solvedAt,count});
+ }
+ if(op==='start')return json({letters:original.letters,startedAt,serverNow:now});
+ if(op==='submit'){
+  if(!attempt)return error('Start this challenge first.',403);
+  const board=validBoard(a.board);
+  if(!board||board.some(d=>d.letter!==original.letters[d.id]))return error('Use the original challenge letters.',400);
+  if(!isSolved(board))return error('A valid solution is required.',400);
+  // Use the winning move, even for an offline retry. The server owns the
+  // attempt window and delivery order. Older clients sent no finish timestamp.
+  if(a.finishedAt!==undefined&&(!Number.isSafeInteger(a.finishedAt)||a.finishedAt<startedAt))
+   return error('Invalid finish time.',400);
+  const finish=Math.min(a.finishedAt??now,now);
+  // A lost response or a second tab must never replace the first solution.
+  await query('UPDATE qattempts SET detail=? WHERE code=? AND device=? AND detail IS NULL',
+   JSON.stringify(solution(board,now,attempt.show_time?Math.max(0,finish-startedAt):null)),code,device).run();
+ }else if(!solved)return error('Solve the challenge to compare boards.',403);
+ if(op==='seen'){
+  if(!Array.isArray(a.boardIds)||!a.boardIds.length||
+   a.boardIds.some(id=>id!=='host'&&!hex(id,32)))return error('Invalid board identifiers.',400);
+  const ids=new Set(a.boardIds);
+  ids.delete(owner?'host':attempt.board_id);
+  const guests=[...ids].filter(id=>id!=='host');
+  // Validate the complete batch before writing. Reading boards out of order
+  // or retrying a stale batch cannot dismiss any other player's solution.
+  if(guests.length){
+   const {n}=await query(`
+    SELECT COUNT(*) AS n FROM qattempts WHERE code=? AND detail IS NOT NULL
+    AND board_id IN (SELECT value FROM json_each(?))
+   `,code,JSON.stringify(guests)).first();
+   if(n!==guests.length)return error('Unknown board.',400);
+  }
+  if(ids.size)await query(`
+   INSERT OR IGNORE INTO qchallenge_reads(device,code,board_id)
+   SELECT ?,?,value FROM json_each(?)
+  `,device,code,JSON.stringify([...ids])).run();
+  return json({seen:true});
+ }
+ // Keep the creator and this device visible even on widely shared links.
+ const skip=op==='compare'?offset:0;
+ const take=skip?50:49;
+ const {results}=await query(`
+  SELECT a.board_id,a.device,a.name,a.detail,r.board_id IS NOT NULL AS seen
+  FROM qattempts a LEFT JOIN qchallenge_reads r
+   ON r.device=? AND r.code=a.code AND r.board_id=a.board_id
+  WHERE a.code=? AND a.detail IS NOT NULL
+  ORDER BY (a.device=?) DESC,json_extract(a.detail,'$.solvedAt'),a.rowid LIMIT ? OFFSET ?
+ `,device,code,device,take+1,Math.max(0,skip-1)).all();
+ const show=(row,mine)=>{
+  const {board,words,elapsedMs}=JSON.parse(row.detail);
+  return {name:row.name,board,words,elapsedMs,mine,boardId:row.board_id,seen:mine||!!row.seen};
+ };
+ const solutions=results.slice(0,take).map(row=>show(row,row.device===device));
+ if(!skip)solutions.unshift(show({...host,board_id:'host'},owner));
+ return json(results.length>take?{solutions,more:true}:{solutions});
+}
 export async function roomApi(req,db,isSolved=()=>false){
  const a=await readAction(req);
  if(a instanceof Response)return a;
