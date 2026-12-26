@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
 import {localDB} from './local-db.mjs';
 import worker from '../dist/server/index.js';
-const DB=localDB();
+const DB=localDB(process.env.QLESS_DB || 'qless.local.sqlite');
 const arg=process.argv.slice(2);
 const port=Number(arg[arg.indexOf('--port')+1])||Number(process.env.PORT)||4173;
 createServer(async(req,res)=>{
@@ -17,4 +17,4 @@ createServer(async(req,res)=>{
   res.writeHead(reply.status,Object.fromEntries(reply.headers));
   if(reply.body)Readable.fromWeb(reply.body).pipe(res);else res.end();
  }catch(e){console.error(e);res.writeHead(500).end()}
-}).listen(port,'0.0.0.0');
+}).listen(port,process.env.QLESS_HOST||'0.0.0.0');

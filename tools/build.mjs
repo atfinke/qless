@@ -12,6 +12,10 @@ function isSolved(board){
 }
 export default {async fetch(req,env){
  const p=new URL(req.url).pathname;
+ if(p==='/api/history'){
+  try{return env.DB?await historyApi(req,env.DB,isSolved):error('History is unavailable.',503)}
+  catch(e){console.error('Q-less history:',e.message);return error('Could not access game history.',503)}
+ }
  if(p==='/api/room'){
   try{return env.DB?await roomApi(req,env.DB,isSolved):error('Rooms aren’t available right now.',503)}
   catch(e){console.error('Q-less room:',e.message);return error('Room connection interrupted. Try again.',503)}

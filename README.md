@@ -13,7 +13,7 @@ npm test
 npm run dev
 ```
 
-Open http://localhost:4173. The development server runs the same multiplayer API against an in-memory SQLite database. Rooms disappear when the local server stops.
+Open http://localhost:4173. The preview server saves games and rooms to `qless.local.sqlite` in the repo root. Set `QLESS_DB` to another filename or `:memory:` for a disposable database. Tests use isolated databases.
 
 The example dictionary is intentionally tiny and is only for local development. To use a full dictionary, provide a licensed word list you are permitted to use, with one word per line:
 
@@ -32,8 +32,8 @@ The live site's bundled dictionary and deployment credentials/configuration are 
 - `dist/index.html`: responsive board, word-check UI, and multiplayer client.
 - `dist/rules.mjs`: shared crossword validation.
 - `dist/word-worker.mjs`: browser dictionary checks off the UI thread.
-- `worker/api.mjs`: room state, player presence, and versioned tile moves.
-- `drizzle/`: database schema used for shared boards.
+- `worker/api.mjs`: room state, player presence, versioned tile moves and the history API.
+- `drizzle/`: migrations for rooms and saved solutions. Apply `0003_game_history.sql` before serving the updated Worker against an existing database.
 
 `npm run build` bundles a Worker module at `dist/server/index.js`. A standalone hosted deployment needs the `DB` D1 binding and the provided migrations. A static file host alone cannot run shared rooms.
 
