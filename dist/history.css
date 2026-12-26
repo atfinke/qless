@@ -1,0 +1,73 @@
+/* Keep the same toolbar and history surface for digital and physical games. */
+#history-add{color:var(--mint);margin-left:auto}
+#history-add:not([hidden])+#history-done{margin-left:0}
+#history-dialog:has(#import-board:not([hidden])){max-height:calc(100dvh - 20px)}
+#history-dialog:has(#import-board:not([hidden])) .panel-head{gap:0}
+#history-dialog:has(#import-board:not([hidden])) #history-title{font-size:1.25rem}
+#history-dialog:has(#import-board:not([hidden])) #history-back{padding-inline:10px;min-width:40px}
+#import-board{container-type:inline-size;text-align:center}
+.sample-photo{position:relative;border-radius:14px;background:var(--desk);overflow:hidden}
+.sample-photo canvas{display:block;width:100%}
+.sample-photo::after{
+ content:"";position:absolute;inset:13px;border-radius:8px;border:2px solid var(--mint);
+ --corner:linear-gradient(black 0 0);
+ mask:var(--corner) top left,var(--corner) top right,var(--corner) bottom left,var(--corner) bottom right;
+ mask-size:20px 20px;mask-repeat:no-repeat
+}
+#photo-note{margin:16px 0 19px;font-size:.96rem;text-wrap:balance}
+.source-actions{display:flex;gap:10px}
+.source-actions button{flex:1;padding-inline:8px;white-space:normal}
+#choose-photo{border:1px solid #60766b}
+#enter-board{color:var(--muted);margin:8px 0 -6px}
+@container (max-width:19rem){.source-actions button .icon{display:none}}
+.board-tools{display:flex;align-items:center;gap:2px;margin:-10px -8px 4px 0}
+#dice-count{margin-right:auto;font-size:.92rem;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+#original[aria-pressed=true],#direction{color:var(--mint)}
+#edit-surface{
+ position:relative;display:grid;place-items:center;background:var(--desk);border-radius:14px;
+ height:clamp(184px,min(81cqw,100dvh - 391px),340px);overflow:hidden;container-type:size
+}
+#edit-surface canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:var(--desk)}
+#edit-grid{
+ --pitch:min(100cqw / var(--cols),100cqh / var(--rows));
+ display:grid;grid-template-columns:repeat(var(--cols),calc(var(--pitch)));
+ grid-auto-rows:calc(var(--pitch));touch-action:none;user-select:none;-webkit-user-select:none
+}
+#edit-grid button{
+ position:relative;border:0;background:none;color:var(--ink);padding:0;
+ border-radius:22%;font-size:calc(var(--pitch)*.54);font-weight:820;cursor:pointer
+}
+#edit-grid button:empty::after{content:"";display:block;margin:auto;width:3px;height:3px;border-radius:50%;background:#51665a}
+#edit-grid button:not(:empty){
+ background:#f4f2e4;margin:5%;padding-bottom:6%;box-shadow:inset 0 calc(var(--pitch)*-.07) #ceccba,0 2px 4px #07130f45
+}
+#edit-grid button.uncertain{background:#ffcf80;box-shadow:inset 0 calc(var(--pitch)*-.07) #c38945}
+#edit-grid button[aria-pressed=true]{outline:2px solid var(--mint);outline-offset:-2px}
+#edit-grid button[aria-pressed=true]:not(:empty){background:var(--mint);box-shadow:inset 0 calc(var(--pitch)*-.07) #95b950}
+#edit-grid button.dragging{z-index:2;cursor:grabbing;filter:drop-shadow(0 7px 6px #07130f99)}
+#edit-status{display:grid;align-items:center;min-height:43px;padding:3px 0;text-wrap:balance;font-size:.89rem;overflow-wrap:anywhere}
+#edit-status.invalid{color:#ffcd99}
+#letter-keys{display:grid;gap:5px;user-select:none;-webkit-user-select:none}
+#letter-keys.dimmed{opacity:.4}
+#letter-keys>div{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+#letter-keys button{
+ position:relative;display:grid;place-items:center;min-height:clamp(36px,5.7dvh,44px);
+ font-size:1.06rem;font-weight:620;background:#3b5247;border:0;border-radius:7px;
+ padding:0;cursor:pointer;box-shadow:0 1px 0 #10241c
+}
+#letter-keys button::after{content:"";position:absolute;inset:-2px}
+#letter-keys button:active{background:var(--mint);color:var(--ink)}
+#save-board{width:100%;margin-top:16px}
+#save-board:disabled{background:#354b40;color:#aabdb1;opacity:1}
+@media(max-height:600px) and (min-width:600px){
+ #history-dialog:has(#edit-grid){width:min(780px,calc(100% - 24px))}
+ #import-board:has(#edit-grid){display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:center}
+ .board-tools{grid-column:1;grid-row:1}
+ #edit-surface{grid-column:1;grid-row:2/5;height:clamp(156px,100dvh - 150px,310px)}
+ #edit-status,#letter-keys,#save-board{grid-column:2}
+ #save-board{margin-top:8px}
+}
+@media(hover:hover){
+ #letter-keys button:hover{background:#506b5c}
+ #edit-grid button:empty:hover{outline:1px solid #637a6d;outline-offset:-3px}
+}

@@ -35,12 +35,24 @@ The live site's bundled dictionary and deployment credentials/configuration are 
 - Failed Solo saves queue locally and retry on reconnect, reload or opening history. Older current boards still load, but there is no backfill of previous games.
 - Use **Share Image** on a solved board or in history to preview a PNG. Include time follows the timer preference by default and can be changed per image. Use the system share sheet where supported or save the PNG. Images are rendered locally and omit room links and player names. Set `QLESS_HOME` to the public HTTPS origin at build time to change the printed URL. The default is the hosted game linked above.
 
+## Physical boards
+
+**Game History → camera** opens Add Board. Photograph a single complete layout from above, choose an image, or enter the letters manually. Fill the frame with all 12 dice, in even light, with letters facing the same way. The reader works best on a plain background. It corrects for rotation and mild perspective. Glare, strong shadows, unfamiliar typefaces, widely spaced dice and steep angles can cause mistakes.
+
+- The reader estimates row and column spacing separately and checks the face color around each letter to filter out shadows and side markings. When a letter is ambiguous, it checks close visual matches against the word list, crossings and the faces of all 12 dice.
+- Use the photo button to compare the detected layout with the original. Amber highlights mark weak or disputed readings. Check those dice and replace any question marks. Rotate the grid or drag a die to move it. Dropping onto another die swaps them.
+- Tap a cell and type to add or replace a letter. The arrow key on the onscreen keyboard switches between across and down. Delete removes a die. A hardware keyboard also supports arrow navigation and Shift + Arrow to move a die.
+- **Save Board** requires 12 separate cells, a possible roll, connected words of three or more letters, and a dictionary match for every word. The server checks again. Closing before saving leaves the current game alone.
+- The browser reads the photo locally in a worker. There is no external recognition API or fee. Only the confirmed layout and game data are sent to the history service. The photo and its metadata are never uploaded or saved by the game. Creating a challenge is a separate action.
+
 ## Layout
 
 - `dist/index.html`: responsive board, word-check UI, and multiplayer client.
 - `dist/rules.mjs`: shared crossword validation.
 - `dist/panel.mjs`: shared dialog resizing with reduced-motion support.
-- `dist/history.mjs`: private history, pending saves and read-only solution gallery.
+- `dist/history.mjs` and `dist/history.css` handle private history, pending saves and saved games.
+- `dist/dice.mjs` and `dist/editor.mjs`: die matching and grid corrections.
+- `dist/import.mjs`, `dist/photo-worker.mjs`, `dist/photo-reader.mjs` and `dist/photo-resolver.mjs` handle photo selection, local recognition, ambiguity checks and manual entry.
 - `dist/share.mjs`: board drawing, PNG export and file sharing.
 - `dist/challenge.mjs`: invitations, recent challenges, independent rolls and submissions.
 - `dist/comparison.mjs`: read-only challenge boards and word inspection.

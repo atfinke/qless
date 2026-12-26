@@ -2,7 +2,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const assets={};
 for(const name of [
  'index.html','rules.mjs','board.mjs','dice.mjs','word-worker.mjs','history.mjs',
- 'panel.mjs','share.mjs','definitions.mjs','challenge.mjs','comparison.mjs'
+ 'panel.mjs','share.mjs','definitions.mjs','challenge.mjs','comparison.mjs',
+ 'import.mjs','editor.mjs','photo-reader.mjs','photo-worker.mjs','photo-resolver.mjs','history.css'
 ])assets['/'+name]=await readFile('dist/'+name,'utf8');
 if(process.env.QLESS_HOME){
  const home=new URL(process.env.QLESS_HOME);
@@ -38,7 +39,7 @@ export default {async fetch(req,env){
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response(null,{status:405});
  const body=assets[p==='/'?'/index.html':p];
  if(typeof body!=='string')return new Response('Not found',{status:404});
- return new Response(req.method==='HEAD'?null:body,{headers:{'Content-Type':p.endsWith('.txt')?'text/plain; charset=utf-8':p.endsWith('.mjs')?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':p.endsWith('.txt')?'public, max-age=604800':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+ return new Response(req.method==='HEAD'?null:body,{headers:{'Content-Type':p.endsWith('.txt')?'text/plain; charset=utf-8':p.endsWith('.mjs')?'text/javascript; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8','Cache-Control':p.endsWith('.txt')?'public, max-age=604800':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 }};
 `;
 await mkdir('dist/server',{recursive:true});await writeFile('dist/server/index.js',worker);

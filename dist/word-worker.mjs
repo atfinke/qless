@@ -9,9 +9,13 @@ function getDictionary(){
   return set;
  }).catch(e=>{dictionary=undefined;throw e});
 }
-self.onmessage=async({data:{id,words}})=>{
+self.onmessage=async({data:{id,words,guesses}})=>{
  try{
   const dict=await getDictionary();
-  self.postMessage({id,valid:words.filter(word=>dict.has(word))});
+  // Reuse the game dictionary without loading a second copy per photo.
+  const result=guesses
+   ? (await import('./photo-resolver.mjs')).resolveRoll(guesses,dict)
+   : new Set(words.filter(word=>dict.has(word)));
+  self.postMessage({id,result});
  }catch{self.postMessage({id,error:true})}
 };

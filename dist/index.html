@@ -465,6 +465,7 @@ body:has(:is(#share-solution,#challenge-dialog)[open]:not(.leaving)) :is(#histor
  #share-preview{width:min(100%,max(126px,100dvh - 116px))}
 }
 </style>
+<link rel="stylesheet" href="./history.css">
 </head><body><main>
 <div id="table" role="group" aria-label="Dice tabletop" aria-describedby="dice-help"><canvas id="grid" aria-hidden="true"></canvas></div><div id="room-health" hidden><span id="room-health-text" role="status"></span><button id="room-rejoin" type="button" hidden>Rejoin</button></div>
 <header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><a id="challenge-exit" class="control" href="/" aria-label="Exit Challenge" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Exit Challenge</a><div class="header-meta"><div id="room-count" role="status" aria-atomic="true" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="3.2"/><path d="M3.2 16.8v-.7a6.8 6.8 0 0 1 13.6 0v.7a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2Z"/></svg><span id="room-count-number" aria-hidden="true"></span><span id="room-count-label" class="sr-only"></span></div><div id="clock" role="timer" aria-label="Elapsed time"></div></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls">
@@ -479,6 +480,7 @@ body:has(:is(#share-solution,#challenge-dialog)[open]:not(.leaving)) :is(#histor
  <header class="panel-head">
   <button class="panel-action" id="history-back" aria-label="Back to history" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>History</button>
   <h2 id="history-title">Game History</h2>
+  <button class="panel-action panel-icon" id="history-add" title="Add Physical Board" aria-label="Add Physical Board"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3.5l2-3h7l2 3H21a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg></button>
   <button class="panel-action panel-icon" id="history-done" aria-label="Close history" autofocus><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
  </header>
  <div class="panel-body" id="history-list">
@@ -496,6 +498,7 @@ body:has(:is(#share-solution,#challenge-dialog)[open]:not(.leaving)) :is(#histor
   </div>
  </div>
  <div class="panel-body" id="history-detail" hidden></div>
+ <div class="panel-body" id="import-board" hidden></div>
 </dialog>
 <dialog class="game-panel" id="challenge-dialog" aria-labelledby="challenge-title">
  <header class="panel-head">
@@ -564,7 +567,7 @@ const archive=createArchive(storage,async body=>{
  return response.json();
 });
 const challenges=createChallenges(headers,storage,()=>clockOn);
-setupHistory(archive,()=>clockOn,!!storage,challenges);
+setupHistory(archive,()=>clockOn,!!storage,challenges,{lookupWords,resolvePhoto});
 window.addEventListener('online',archive.flush);
 void archive.flush();
 let gameId=newId();
@@ -986,13 +989,15 @@ function celebrate(){
 }
 let dictionaryWorker,wordRequest=0,reviewRun=0;
 const wordRequests=new Map();
-function lookupWords(words){
+function lookupWords(words){return dictionaryRequest({words})}
+function resolvePhoto(guesses){return dictionaryRequest({guesses})}
+function dictionaryRequest(request){
  return new Promise((resolve,reject)=>{
   if(!dictionaryWorker){
    const w=new Worker('./word-worker.mjs',{type:'module'});
-   w.onmessage=({data:{id,valid,error}})=>{
+   w.onmessage=({data:{id,result,error}})=>{
     const p=wordRequests.get(id);if(!p)return;
-    wordRequests.delete(id);if(error)p.reject(Error('Word list unavailable'));else p.resolve(new Set(valid));
+    wordRequests.delete(id);if(error)p.reject(Error('Word list unavailable'));else p.resolve(result);
    };
    w.onerror=()=>{
     if(dictionaryWorker!==w)return;
@@ -1002,7 +1007,7 @@ function lookupWords(words){
    };
    dictionaryWorker=w;
   }
-  const id=++wordRequest;wordRequests.set(id,{resolve,reject});dictionaryWorker.postMessage({id,words});
+  const id=++wordRequest;wordRequests.set(id,{resolve,reject});dictionaryWorker.postMessage({id,...request});
  });
 }
 $('close-review').onclick=()=>$('review').close();
