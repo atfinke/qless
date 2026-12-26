@@ -1,6 +1,6 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const assets={};
-for(const name of ['index.html','rules.mjs','board.mjs','word-worker.mjs','history.mjs','share.mjs','definitions.mjs'])assets['/'+name]=await readFile('dist/'+name,'utf8');
+for(const name of ['index.html','rules.mjs','board.mjs','word-worker.mjs','history.mjs','panel.mjs','share.mjs','definitions.mjs'])assets['/'+name]=await readFile('dist/'+name,'utf8');
 if(process.env.QLESS_HOME){
  const home=new URL(process.env.QLESS_HOME);
  if(home.protocol!=='https:'||home.username||home.password||home.pathname!=='/'||home.search||home.hash)

@@ -100,6 +100,23 @@ test('file sharing prefers the public link and never sends a link without the im
  const share=()=>assert.fail('capability checks cannot open the share sheet');
  assert.equal(shareData(file,url,{}),null);
  assert.equal(shareData(file,url,{share,canShare:()=>false}),null);
+ // Older implementations can ignore the files member and approve just the link.
+ assert.equal(shareData(file,url,{share,canShare:data=>!!data.url}),null);
+ assert.equal(shareData(file,url,{share:true,canShare:()=>true}),null);
  assert.deepEqual(shareData(file,url,{share,canShare:d=>!d.url}),{files:[file]});
  assert.deepEqual(shareData(file,url,{share,canShare:()=>true}),{files:[file],url});
+});
+
+test('a failed capability probe leaves a file-only share or a normal image download',()=>{
+ const file=new File(['image'],'qless.png',{type:'image/png'});
+ const platform={
+  share:()=>assert.fail('Preparing a preview should not open the share sheet'),
+  canShare(data){
+   if(data.url)throw new TypeError('Unsupported URL and file combination');
+   return true;
+  }
+ };
+ assert.deepEqual(shareData(file,publicHome(),platform),{files:[file]});
+ platform.canShare=()=>{throw new TypeError('No share targets')};
+ assert.equal(shareData(file,publicHome(),platform),null);
 });

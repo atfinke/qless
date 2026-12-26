@@ -30,18 +30,19 @@ The live site's bundled dictionary and deployment credentials/configuration are 
 - Open **Game History** from the toolbar to browse solved games and step through distinct solutions without changing your board. The timer stops on the first solution. Later layouts have their own completion dates and no separate time.
 - Each browser uses a random key stored in local storage to access its history on this server. Clearing site data or changing origins loses access. A display name cannot recover history. Together saves a copy for each connected participant at the time of the solve, including their display names. Leaving or expiring a room does not remove saved games.
 - Failed Solo saves queue locally and retry on reconnect, reload or opening history. Older current boards still load, but there is no backfill of previous games.
-- Use **Share Solution** on a solved board or in history to preview a PNG. Include time follows the timer preference by default and can be changed per image. Use the system share sheet where supported or save the PNG. Images are rendered locally and omit room links and player names. Set `QLESS_HOME` to the public HTTPS origin at build time to change the printed URL. The default is the hosted game linked above.
+- Use **Share Image** on a solved board or in history to preview a PNG. Include time follows the timer preference by default and can be changed per image. Use the system share sheet where supported or save the PNG. Images are rendered locally and omit room links and player names. Set `QLESS_HOME` to the public HTTPS origin at build time to change the printed URL. The default is the hosted game linked above.
 
 ## Layout
 
 - `dist/index.html`: responsive board, word-check UI, and multiplayer client.
 - `dist/rules.mjs`: shared crossword validation.
+- `dist/panel.mjs`: shared dialog resizing with reduced-motion support.
 - `dist/history.mjs`: private history, pending saves and read-only solution gallery.
 - `dist/share.mjs`: board drawing, PNG export and file sharing.
 - `dist/word-worker.mjs`: browser dictionary checks off the UI thread.
 - `dist/definitions.mjs`: optional definition lookup and in-memory cache.
-- `worker/api.mjs`: room state, player presence, versioned tile moves and the history API.
-- `drizzle/`: migrations for rooms and saved solutions. Apply `0003_game_history.sql` before serving the updated Worker against an existing database.
+- `worker/api.mjs`: room state, player presence, versioned tile moves, game history and challenge APIs.
+- `drizzle/`: migrations for rooms and saved solutions. Apply pending migrations in order through `0006_board_receipts.sql` before serving the updated Worker against an existing database.
 
 `npm run build` bundles a Worker module at `dist/server/index.js`. A standalone hosted deployment needs the `DB` D1 binding and the provided migrations. A static file host alone cannot run shared rooms.
 

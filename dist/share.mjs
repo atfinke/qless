@@ -1,3 +1,4 @@
+import {watchEdges,dismissPanel} from './panel.mjs';
 import {cell} from './board.mjs';
 import {wordsOnBoard} from './rules.mjs';
 
@@ -23,15 +24,19 @@ export function timeLabel(ms){
 }
 
 // Fit the occupied grid, independent of camera scale, DOM positions and die IDs.
-export function tileLayout(board,{x,y,width,height}){
+export function tileLayout(board,{x,y,width,height,columns=0,rows=0}){
  const xs=board.map(d=>d.x),ys=board.map(d=>d.y);
  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
- const step=Math.min(width/((right-left)/cell+1),height/((bottom-top)/cell+1));
+ const nx=(right-left)/cell+1,ny=(bottom-top)/cell+1;
+ const step=Math.min(width/Math.max(nx,columns),height/Math.max(ny,rows));
+ // Snap the centers to the same grid even when one board has an extra row.
+ if(columns>nx&&(columns-nx)%2)x-=step/2;
+ if(rows>ny&&(rows-ny)%2)y-=step/2;
  return board.map(d=>({
   letter:d.letter,
   x:x+width/2+(d.x-(left+right)/2)*step/cell,
   y:y+height/2+(d.y-(top+bottom)/2)*step/cell,
-  step,size:step*.88
+  step,size:step*.90
  }));
 }
 
@@ -72,17 +77,19 @@ function type(ctx,text,x,y,color,font,maxWidth){
  ctx.fillText(text,x,baseline,maxWidth);
 }
 
-export function drawBoard(ctx,board,rect,gridRect){
+export function drawBoard(ctx,board,rect,gridRect,highlight){
  const tiles=tileLayout(board,rect);
  ctx.save();
- if(gridRect&&tiles.length)drawGrid(ctx,tiles[0],gridRect,Math.max(2.5,tiles[0].step*.019));
- for(const {x,y,size,letter} of tiles){
+ if(gridRect&&tiles.length)drawGrid(ctx,tiles[0],gridRect,Math.max(gridRect.minRadius??2.5,tiles[0].step*.019));
+ for(const [i,{x,y,size,letter}] of tiles.entries()){
+  const lit=highlight?.has(i);
   const l=x-size/2,t=y-size/2,r=size*.22;
-  box(ctx,l,t,size,size,r,'#ceccba');
-  box(ctx,l,t,size,size*.925,r,ivory);
+  box(ctx,l,t,size,size,r,lit?'#93b55a':'#ceccba');
+  box(ctx,l,t,size,size*.925,r,lit?mint:ivory);
   type(ctx,letter,x,y-size*.037,ink,'820 '+size*.58+'px',size*.85);
  }
  ctx.restore();
+ return tiles[0]?.step;
 }
 
 function wordmark(ctx,x,y){
@@ -113,13 +120,13 @@ function renderImage(board,time,url){
  return canvas;
 }
 
-// Some share targets accept files alone but reject a file plus a link.
+// Test the file alone first. A URL-only implementation may ignore files.
 export function shareData(file,url,platform){
- if(!platform.share||!platform.canShare)return null;
- for(const data of [{files:[file],url},{files:[file]}]){
-  if(platform.canShare(data))return data;
- }
- return null;
+ if(typeof platform.share!=='function'||typeof platform.canShare!=='function')return null;
+ const image={files:[file]},linked={...image,url};
+ try{if(!platform.canShare(image))return null}catch{return null}
+ try{if(platform.canShare(linked))return linked}catch{/* Files only. */}
+ return image;
 }
 
 // Freeze the visual ingredients before another tile moves or a room sync arrives.
@@ -129,7 +136,32 @@ export function shareSnapshot({board,elapsedMs,clockOn}){
  return {tiles,time,includeTime:!!time&&!!clockOn};
 }
 
-export function openShare(solution){
+// The image, download, and share sheet must always describe the same PNG.
+async function preparePreview(tiles,label,url,words,filename){
+ const image=new Image();
+ try{
+  const blob=await new Promise(resolve=>renderImage(tiles,label,url).toBlob(resolve,'image/png'));
+  if(!blob)return null;
+  image.id='share-preview';
+  image.alt='Solved Q-Less board: '+words+(label?' in '+label:'');
+  image.src=URL.createObjectURL(blob);
+  await image.decode();
+  let data=null;
+  try{
+   const file=new File([blob],filename,{type:'image/png'});
+   data=shareData(file,url,navigator);
+  }catch{/* A download still works without native file support. */}
+  return {image,data};
+ }catch{
+  if(image.src)URL.revokeObjectURL(image.src);
+  return null;
+ }
+}
+
+export async function openShare(solution){
+ if(document.getElementById('share-solution'))return;
+ const parent=document.querySelector('dialog[open]');
+ const opener=parent?document.activeElement:document.getElementById('share-open');
  const {tiles,time,includeTime}=shareSnapshot(solution);
  const url=publicHome(document.querySelector('meta[name="qless-home"]')?.content);
  const words=wordsOnBoard(tiles).words.map(w=>w.word).join(', ');
@@ -138,11 +170,10 @@ export function openShare(solution){
  dialog.setAttribute('aria-labelledby','share-title');
  dialog.className='game-panel';
  dialog.innerHTML=`
- <header class="panel-head"><h2 id="share-title">Share Solution</h2>
+ <header class="panel-head"><h2 id="share-title">Share Image</h2>
   <button type="button" class="panel-action panel-icon" aria-label="Close preview" autofocus></button>
  </header>
  <div class="panel-body">
-  <img id="share-preview" alt="Solved Q-Less board">
   <div class="share-options">
    <label>Include time<input type="checkbox" id="share-time"></label>
    <footer>
@@ -152,53 +183,67 @@ export function openShare(solution){
    <p role="status"></p>
   </div>
  </div>`;
- const preview=dialog.querySelector('img'),toggle=dialog.querySelector('input');
+ const toggle=dialog.querySelector('input');
  const save=dialog.querySelector('a'),send=dialog.querySelector('#share-send');
  const status=dialog.querySelector('p');
  const glyph=id=>document.querySelector('#'+id+' svg').cloneNode(true);
  dialog.querySelector('button').append(glyph('history-done'));
  send.prepend(glyph('share-open'));
  dialog.querySelector('label').prepend(glyph('clock-toggle'));
- let src,data,version=0;
- function render(){
-  const current=++version;
-  const label=toggle.checked?time:'';
-  save.removeAttribute('href');
-  send.disabled=true;
+ // Reserve the dialog during encoding to coalesce double taps. Keep the
+ // existing panel visible until the first paint can include every control.
+ document.body.append(dialog);
+ const abandon=()=>dialog.remove();
+ parent?.addEventListener('close',abandon);
+ const previews=await Promise.all((time?['',time]:['']).map(label=>
+  preparePreview(tiles,label,url,words,save.download)));
+ parent?.removeEventListener('close',abandon);
+ function dispose(){
+  for(const item of previews)if(item)URL.revokeObjectURL(item.image.src);
+  dialog.remove();
+ }
+ if(parent!==document.querySelector('dialog[open]')||parent?.classList.contains('leaving')||
+   !opener?.isConnected||opener.hidden||!dialog.isConnected)return dispose();
+ let data;
+ function selectPreview(){
+  const item=previews[Number(toggle.checked)];
+  const previous=dialog.querySelector('#share-preview');
+  if(previous)previous.replaceWith(item.image);
+  else dialog.querySelector('.panel-body').prepend(item.image);
+  save.href=item.image.src;
+  data=item.data;
+  send.hidden=!data;
+  save.classList.toggle('main-action',!data);
   status.textContent='';
-  save.setAttribute('aria-disabled','true');
-  renderImage(tiles,label,url).toBlob(blob=>{
-   if(current!==version||!dialog.open)return;
-   if(!blob){status.textContent='Could not create the image. Please try again.';return}
-   if(src)URL.revokeObjectURL(src);
-   save.removeAttribute('aria-disabled');
-   src=URL.createObjectURL(blob);
-   preview.alt='Solved Q-Less board: '+words+(label?' in '+label:'');
-   preview.src=save.href=src;
-   const file=new File([blob],save.download,{type:'image/png'});
-   data=shareData(file,url,navigator);
-   send.hidden=!data;
-   send.disabled=false;
-   save.classList.toggle('main-action',!data);
-  },'image/png');
  }
  send.onclick=async()=>{
-  send.disabled=true;
+  send.disabled=toggle.disabled=true;
   status.textContent='';
   try{await navigator.share(data)}
   catch(err){
-   if(err.name!=='AbortError')status.textContent='Unable to share. Try saving the image instead.';
-  }finally{send.disabled=false}
+   if(err?.name==='AbortError')return;
+   if(data.url){
+    // A new tap provides a fresh user gesture for the files-only retry.
+    data={files:data.files};
+    status.textContent='Tap Share to send the image without a link.';
+   }else status.textContent='Couldn’t share. Try Save Image.';
+  }finally{send.disabled=toggle.disabled=false}
  };
- dialog.querySelector('label').hidden=!time;
- toggle.checked=includeTime;
- toggle.onchange=render;
- dialog.querySelector('button').onclick=()=>dialog.close();
- dialog.onclose=()=>{
-  if(src)URL.revokeObjectURL(src);
-  dialog.remove();
- };
- document.body.append(dialog);
+ dialog.querySelector('label').hidden=!previews[0]||!previews[1];
+ // A failed timed render can omit the time, never the reverse.
+ toggle.checked=includeTime&&!!previews[1];
+ toggle.onchange=selectPreview;
+ if(previews[Number(toggle.checked)]){
+  selectPreview();
+  if(includeTime&&!toggle.checked)status.textContent='Couldn’t include the time in this image.';
+ }else{
+  save.hidden=true;
+  status.textContent='Could not create the image. Please try again.';
+ }
+ const dismiss=()=>dismissPanel(dialog);
+ dialog.querySelector('button').onclick=dismiss;
+ dialog.oncancel=event=>{event.preventDefault();dismiss()};
+ dialog.onclose=dispose;
+ watchEdges(dialog);
  dialog.showModal();
- render();
 }

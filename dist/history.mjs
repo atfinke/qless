@@ -1,3 +1,4 @@
+import {fitPanel} from './panel.mjs';
 import {arrangementKey} from './rules.mjs';
 import {drawBoard,openShare,timeLabel as duration} from './share.mjs';
 
@@ -57,16 +58,20 @@ function node(tag,className,text){
  if(text!=null)el.textContent=text;
  return el;
 }
-function boardImage(solution,thumb=false){
+export function boardImage(solution,thumb=false,highlight,frame){
  const canvas=node('canvas',thumb?'game-thumb':'game-board');
- canvas.width=thumb?192:900;
- canvas.height=thumb?168:660;
+ // Comparison cards are capped at 259 CSS pixels high. Match their backing
+ // size to the display density instead of allocating a full export per player.
+ const unit=frame?Math.min(60,24*Math.ceil(devicePixelRatio||1)):60;
+ canvas.width=thumb?192:15*unit;
+ canvas.height=thumb?168:11*unit;
  canvas.setAttribute('role','img');
  canvas.setAttribute('aria-label',solution.words.join(', '));
- const inset=thumb?12:38;
- drawBoard(canvas.getContext('2d'),solution.board,{
-  x:inset,y:inset,width:canvas.width-2*inset,height:canvas.height-2*inset
- },thumb?null:{x:0,y:0,width:canvas.width,height:canvas.height});
+ const inset=thumb?12:38*unit/60;
+ const step=drawBoard(canvas.getContext('2d'),solution.board,{
+  x:inset,y:inset,width:canvas.width-2*inset,height:canvas.height-2*inset,...frame
+ },thumb?null:{x:0,y:0,width:canvas.width,height:canvas.height,minRadius:unit/24},highlight);
+ if(step)canvas.dataset.step=step;
  return canvas;
 }
 const dayLabel=new Intl.DateTimeFormat(undefined,{month:'long',day:'numeric'});
@@ -79,7 +84,7 @@ function playedAt(ms){
 }
 const modeLabel=game=>game.mode==='together'?'Together':'Solo';
 
-function dayHeading(at){
+export function dayHeading(at){
  const day=new Date(at),now=new Date(),yesterday=new Date(now);
  yesterday.setDate(now.getDate()-1);
  if(day.toDateString()===now.toDateString())return 'Today';
@@ -99,13 +104,6 @@ export function setupHistory(archive,clockVisible,durable){
  const status=get('history-status'),retry=get('history-retry'),rows=get('history-rows');
  let request=0,offset=0,selected,scroll=0,lastDay;
  const seen=new Set();
- // Fade just the trailing edge while there are more rows to scroll to.
- function updateEdge(){
-  const remains=dialog.scrollHeight-dialog.clientHeight-dialog.scrollTop;
-  dialog.classList.toggle('more-below',!list.hidden&&remains>2);
- }
- dialog.addEventListener('scroll',updateEdge,{passive:true});
- new ResizeObserver(updateEdge).observe(list);
  const glyph=id=>get(id).querySelector('svg').cloneNode(true);
  function addTime(el,ms){
   if(!clockVisible()||ms==null)return;
@@ -115,6 +113,9 @@ export function setupHistory(archive,clockVisible,durable){
   el.append(time);
  }
  function view(game,index,moveFocus){
+  fitPanel(dialog,()=>renderGame(game,index,moveFocus));
+ }
+ function renderGame(game,index,moveFocus){
   const solution=game.solutions[index];
   title.textContent='Saved Game';title.className='sr-only';
   list.hidden=true;detail.hidden=false;back.hidden=false;
@@ -125,8 +126,7 @@ export function setupHistory(archive,clockVisible,durable){
   caption.append(text);
   addTime(caption,solution.elapsedMs);
   const controls=node('div','game-controls');
-  const share=node('button','panel-action main-action','Share');
-  share.setAttribute('aria-label','Share Solution');
+  const share=node('button','panel-action main-action','Share Image');
   share.prepend(glyph('share-open'));
   share.onclick=()=>openShare({...solution,clockOn:clockVisible()});
   detail.replaceChildren(boardImage(solution),caption,controls);
@@ -154,7 +154,6 @@ export function setupHistory(archive,clockVisible,durable){
   }
   controls.append(share);
   if(!moveFocus){dialog.scrollTop=0;back.focus({preventScroll:true})}
-  updateEdge();
  }
  function row(game){
   const first=game.solutions[0],n=game.solutions.length;
@@ -179,49 +178,69 @@ export function setupHistory(archive,clockVisible,durable){
   title.className='';title.textContent='Game History';
  }
  back.onclick=()=>{
-  showList();selected.focus({preventScroll:true});dialog.scrollTop=scroll;updateEdge();
+  fitPanel(dialog,showList);selected.focus({preventScroll:true});dialog.scrollTop=scroll;
  };
+ function renderGames(result,reset){
+  if(reset){rows.replaceChildren();seen.clear();offset=0;lastDay=null}
+  for(const game of result.games){
+   if(seen.has(game.gameId))continue;
+   const day=dayHeading(game.solutions.at(-1).solvedAt);
+   if(day!==lastDay)rows.append(node('h3','history-day',day));
+   lastDay=day;
+   rows.append(row(game));seen.add(game.gameId);
+  }
+  offset+=result.games.length;
+  more.hidden=!result.more;
+  status.textContent=seen.size?'':'No saved games yet.';
+  if(!seen.size)status.prepend(glyph('history-open'));
+  retry.hidden=!archive.unsaved;
+  if(archive.unsaved)status.textContent='Some solutions are waiting to save.';
+ }
  async function load(reset){
   const id=++request;
-  more.hidden=true;retry.hidden=true;
-  status.textContent='Loading games…';
+  more.disabled=retry.disabled=true;
+  // Open directly onto the list on a fast connection. On a slow one, show
+  // progress in the space reserved for the first row, keeping Close available.
+  const slow=setTimeout(()=>{
+   if(id!==request||!dialog.open)return;
+   if(dialog.hasAttribute('data-waiting')){
+    status.textContent='Loading games…';
+    dialog.removeAttribute('data-waiting');
+   }else (reset?retry:more).textContent='Loading…';
+  },180);
   try{
    await archive.flush();
    if(id!==request)return;
    const result=await archive.list(reset?0:offset);
    if(id!==request)return;
-   if(reset){rows.replaceChildren();seen.clear();offset=0;lastDay=null}
-   for(const game of result.games){
-    if(seen.has(game.gameId))continue;
-    const day=dayHeading(game.solutions.at(-1).solvedAt);
-    if(day!==lastDay)rows.append(node('h3','history-day',day));
-    lastDay=day;
-    rows.append(row(game));seen.add(game.gameId);
-   }
-   offset+=result.games.length;
-   more.hidden=!result.more;
-   status.textContent=seen.size?'':'Your solved boards will appear here.';
-   if(!seen.size)status.prepend(glyph('history-open'));
-   if(archive.unsaved){
-    status.textContent='Some solutions are waiting to save.';
-    retry.hidden=false;
-   }
+   fitPanel(dialog,()=>renderGames(result,reset));
   }catch{
    if(id!==request)return;
-   status.textContent=archive.unsaved?'Your solution is waiting to save. Try again when connected.':'Couldn’t load your games.';
-   retry.hidden=false;
+   fitPanel(dialog,()=>{
+    status.textContent=archive.unsaved?'Your solution is waiting to save.':navigator.onLine?'Couldn’t load your games.':'You’re offline.';
+    more.hidden=true;retry.hidden=false;
+   });
   }finally{
-   if(id===request)updateEdge();
+   clearTimeout(slow);
+   if(id===request){
+    more.disabled=retry.disabled=false;
+    more.textContent='More Games';retry.textContent='Try Again';
+    dialog.removeAttribute('data-waiting');
+   }
   }
  }
- get('history-device').textContent=durable?'Private to this browser.':'Browser storage unavailable. History is limited to this tab.';
+ if(!durable)get('history-device').textContent='Storage unavailable. History lasts until this tab closes.';
  get('history-open').onclick=()=>{
-  showList();dialog.showModal();dialog.scrollTop=0;
-  rows.replaceChildren();
+  if(dialog.open)return;
+  showList();
+  rows.replaceChildren();status.textContent='';
+  more.hidden=retry.hidden=true;
+  dialog.setAttribute('data-waiting','');
+  dialog.showModal();dialog.scrollTop=0;
   load(true);
  };
  more.onclick=()=>load(false);
  retry.onclick=()=>load(true);
  get('history-done').onclick=()=>dialog.close();
- dialog.onclose=()=>{request++};
+ dialog.onclose=()=>{if(!dialog.open)request++};
 }
