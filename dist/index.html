@@ -55,56 +55,6 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 .die{position:absolute;left:0;top:0;width:48px;height:48px;border:1px solid #d6d5c3;border-radius:11px;background:#f4f2e4;color:#162921;box-shadow:inset 0 -4px #ceccba,0 3px 7px #09171099;font-size:1.66rem;font-weight:820;line-height:1;display:grid;place-items:center;padding:0 0 2px;touch-action:none;cursor:grab}
 .die.moving{cursor:grabbing;box-shadow:inset 0 -4px #ceccba,0 12px 22px #091710bf}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
-/* Dialogue panels use the same warm surface as the dice, with one dark-green action. */
-dialog{--sheet:#f4f2e7;--sheet-ink:#192d24;--sheet-muted:#526056;--sheet-line:#d6d7c9;--sheet-green:#203f32;--sheet-error:#883e2d;color-scheme:light;margin:auto;width:min(500px,calc(100% - 28px));max-height:calc(100dvh - 28px);padding:0;overflow:auto;overscroll-behavior:contain;border:1px solid #dedccc;border-radius:16px;background:var(--sheet);color:var(--sheet-ink);box-shadow:0 20px 65px #07151073}
-dialog::backdrop{background:#0a1814b8}
-dialog .dialog-head{min-height:69px;display:flex;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 19px 12px 21px;border-bottom:1px solid var(--sheet-line)}
-dialog h2{margin:0;font-size:1.42rem;line-height:1.12;letter-spacing:-.045em;font-weight:790}
-dialog .dialog-body{padding:18px 21px 21px}
-dialog .dialog-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 11px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--sheet-ink);font-size:.875rem;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
-dialog .dialog-action:disabled{opacity:.52;cursor:default}
-dialog .dialog-action:not(:disabled):hover{background:#e8e9db}
-dialog .dialog-action.main-action{background:var(--sheet-green);color:#fffdf1;border-color:var(--sheet-green)}
-dialog .dialog-action.main-action:disabled{opacity:.78}
-dialog .dialog-action.main-action:hover:not(:disabled){background:#315146}
-dialog .dialog-action.close-action{border-color:#cdd0c1}
-dialog :is(button,input):focus-visible{outline:2px solid #366648;outline-offset:2px}
-dialog p{margin:0;font-size:.9rem;line-height:1.45;color:var(--sheet-muted)}
-dialog input{width:100%;min-width:0;min-height:46px;padding:9px 11px;border:1px solid #bac1b2;border-radius:8px;background:#fffdf6;color:var(--sheet-ink);font-size:1rem}
-dialog input::placeholder{color:var(--sheet-muted);opacity:1}
-#review{width:min(385px,calc(100% - 28px))}
-#review-note:not(:empty){margin-top:14px}
-#review-list{list-style:none;padding:0;margin:0}
-#review-list li{min-height:45px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--sheet-line)}
-#review-list li:first-child{padding-top:0;min-height:37px}
-#review-list li:last-child{border-bottom:0;padding-bottom:0}
-#review-list strong{font-size:1rem;letter-spacing:.08em;font-weight:770;overflow-wrap:anywhere}
-.word-verdict{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:.875rem;font-weight:700;color:#285b40}
-.word-verdict[data-invalid]{color:var(--sheet-error)}
-.word-verdict .icon{width:15px;height:15px;stroke-width:2}
-#review-state{display:grid;gap:5px}
-#review-state[hidden]+#review-list:empty,#review-note:empty{display:none}
-#review-detail:empty{display:none}
-#review-state-title{font-size:1rem;line-height:1.35;color:var(--sheet-ink);font-weight:750}
-#review[data-review-state=error] #review-state-title{color:var(--sheet-error)}
-#review-retry{justify-self:start;margin-top:9px}
-#rooms .room-top{display:flex;align-items:center;gap:3px;margin-left:auto}
-#rooms #invite{width:113px}
-#rooms .room-top .dialog-action{padding-inline:8px}
-#rooms #leave-room[data-leave]{color:var(--sheet-error)}
-#rooms .room-actions{display:grid}
-#rooms .room-fields{display:grid;gap:12px}
-#room-status:empty,.room-actions:has(> [hidden]+[hidden]){display:none}
-#room-status{color:var(--sheet-error)}
-#name-wrap{position:relative}
-#name-swatch{display:none;position:absolute;top:50%;left:14px;width:11px;height:11px;border:1px solid #15281e44;border-radius:99px;background:var(--self-tint);transform:translateY(-50%);pointer-events:none}
-#rooms[data-shared] #name-swatch{display:block}
-#rooms[data-shared] #player-name{padding-left:34px}
-#invite-fallback{display:grid;gap:5px}
-#invite-fallback label{font-size:.875rem;font-weight:700}
-#invite-url{font-size:.875rem}
-@media(max-width:500px){#rooms[data-shared] .dialog-head{flex-wrap:wrap}#rooms[data-shared] .room-top{margin-left:-8px;width:calc(100% + 8px);justify-content:space-between}#rooms[data-shared] .dialog-action{padding-inline:8px}#rooms[data-shared] #invite{width:105px}}
-@media(max-width:345px){dialog .dialog-head{padding-inline:14px}dialog .dialog-body{padding-inline:14px}#rooms[data-shared] .room-top{gap:1px}}
 #parade{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none}
 
 .die{width:var(--die,48px);height:var(--die,48px);font-size:calc(var(--die,48px)*.57);transform-style:preserve-3d}
@@ -140,26 +90,85 @@ dialog input::placeholder{color:var(--sheet-muted);opacity:1}
 .die.held .die-ring,.die.remote-moving .die-ring,.die.moving[style*="--holder"] .die-ring{opacity:1;scale:1}
 .die.flipping .die-ring{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.die-ring{transition:none}}
+/* Dialogs share the palette and touch targets of the dock. */
+.game-panel{
+ margin:auto;padding:0;overscroll-behavior:contain;
+ --edge:clamp(14px,4.8vw,22px);--rule:#395047;
+ width:min(450px,calc(100% - 28px));max-height:calc(100dvh - 32px);
+ color-scheme:dark;background:var(--panel);color:#f5f4e9;
+ border:1px solid #486055;border-radius:21px;box-shadow:0 20px 64px #030e0b66;
+ overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+}
+.game-panel::backdrop{background:#06141099;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.game-panel .panel-head{display:flex;align-items:center;gap:4px;min-height:68px;padding:10px calc(var(--edge) - 8px) 10px var(--edge);background:var(--panel);position:sticky;top:0;z-index:1}
+.game-panel h2{margin:0;line-height:1.12;font-weight:790;flex:1;font-size:1.36rem;letter-spacing:-.035em;overflow-wrap:anywhere}
+.game-panel .panel-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;border:0;background:transparent;color:inherit;font-size:.95rem;font-weight:700;cursor:pointer;border-radius:11px;padding:0 12px;text-decoration:none;white-space:nowrap}
+.game-panel .panel-action:disabled{opacity:.3;cursor:default}
+.game-panel .panel-icon{padding:0;color:#e0e8dc}
+.panel-icon .icon{width:21px;height:21px}
+.game-panel .main-action{background:var(--mint);color:var(--ink)}
+.panel-body{padding:0 var(--edge) var(--edge)}
+.game-panel p{margin:0;font-size:.9rem;line-height:1.45;color:#c1cfc4}
+.game-panel :is(button,input,a):focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+@media(hover:hover){
+ .game-panel :is(.panel-action,.game-row):not(:disabled):hover{background:#314c41}
+ .game-panel .main-action:not(:disabled):hover{background:#e6ffa9}
+}
+.game-panel :is(.panel-action,.game-row):not(:disabled):active{filter:brightness(.88)}
+#review-list{list-style:none;padding:0;margin:0}
+#review-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;padding:13px 0;border-top:1px solid var(--rule)}
+#review-list li:last-child{padding-bottom:0}
+#review-list strong{font-size:1.04rem;letter-spacing:.07em;font-weight:770;overflow-wrap:anywhere;color:#f5f4e9}
+#review-list .short-run{color:var(--muted);font-size:.9rem}
+.word-verdict{display:inline-flex;align-items:center;gap:5px;font-size:.875rem;font-weight:700;color:var(--mint)}
+.word-verdict[data-invalid],#review[data-review-state=error] #review-state-title,#rooms #room-status{color:#ffb29d}
+.word-verdict .icon{width:16px;height:16px;stroke-width:2.2}
+#review-state{display:grid;gap:5px}
+#review-note:not(:empty){margin-top:16px}
+#review-note:empty,#review-detail:empty,#room-status:empty,#room-info:empty{display:none}
+#review-retry{justify-self:start;margin:9px 0}
+#rooms .room-fields{display:grid;gap:18px}
+#rooms[data-shared] #room-info{display:flex;gap:8px;align-items:center}
+#rooms[data-shared] #room-info:not(:empty)::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mint)}
+#rooms .room-actions{display:flex;flex-wrap:wrap;gap:10px}
+#rooms .room-actions button{flex:auto}
+#rooms #leave-room:not(.main-action){border:1px solid #52695d}
+#rooms input{width:100%;min-width:0;min-height:46px;padding:9px 12px;border:1px solid #52695d;border-radius:11px;background:var(--desk);color:inherit;font-size:1rem}
+#rooms input::placeholder{color:var(--muted)}
+#name-wrap,#invite-fallback{display:grid;min-width:0;gap:7px;font-size:.9rem;font-weight:650}
+#name-wrap span{position:relative}
+#rooms[data-shared] #name-swatch{position:absolute;top:50%;left:14px;width:11px;height:11px;border-radius:50%;background:var(--self-tint);transform:translateY(-50%);pointer-events:none}
+#rooms[data-shared] #player-name{padding-left:34px}
 </style>
 </head><body><main>
 <div id="table" aria-label="Dice tabletop"></div><div id="room-health" hidden><span id="room-health-text" role="status"></span><button id="room-rejoin" type="button" hidden>Rejoin</button></div>
 <header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><div class="header-meta"><div id="room-count" role="status" aria-atomic="true" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="3.2"/><path d="M3.2 16.8v-.7a6.8 6.8 0 0 1 13.6 0v.7a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2Z"/></svg><span id="room-count-number" aria-hidden="true"></span><span id="room-count-label" class="sr-only"></span></div><div id="clock" role="timer" aria-label="Elapsed time"></div></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls"><button id="roll" class="control icon-only" type="button" title="Reroll all dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01" stroke-width="2.4"/></svg><span class="label">Reroll</span></button><button id="center" class="control icon-only" type="button" title="Center board"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3"/><circle cx="12" cy="12" r="2"/></svg><span class="label">Center</span></button><button id="check" class="control icon-only" type="button" title="Check Words" aria-label="Check Words"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.7c-2.6-2.4-5.5-2.9-9-1.6v13.2c3.5-1.3 6.4-.8 9 1.6 2.6-2.4 5.5-2.9 9-1.6V5.1c-3.5-1.3-6.4-.8-9 1.6Zm0 0v13.2"/><path d="M6.5 9.2c1.1-.1 2.1.2 3 .8m5 0c.9-.6 1.9-.9 3-.8"/></svg></button><button id="clock-toggle" class="control icon-only" type="button" title="Show timer" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/></svg><span class="label">Show timer</span></button></nav></div><p id="status" class="sr-only" role="status">Drag dice anywhere or use arrow keys on a focused die.</p>
 </main>
-<dialog id="review" aria-labelledby="review-title">
- <header class="dialog-head"><h2 id="review-title">Word Check</h2><button id="close-review" type="button" class="dialog-action close-action" autofocus>Done</button></header>
- <div class="dialog-body">
-  <div id="review-state" role="status" hidden><strong id="review-state-title"></strong><p id="review-detail"></p><button class="dialog-action close-action" id="review-retry" type="button" hidden>Try Again</button></div>
+<dialog class="game-panel" id="review" aria-labelledby="review-title">
+ <header class="panel-head"><h2 id="review-title">Word Check</h2>
+  <button id="close-review" type="button" class="panel-action panel-icon" aria-label="Close word check" autofocus><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ </header>
+ <div class="panel-body">
+  <div id="review-state" role="status" hidden><strong id="review-state-title"></strong><p id="review-detail"></p><button class="panel-action main-action" id="review-retry" type="button" hidden>Try Again</button></div>
   <ul id="review-list" aria-label="Word results"></ul>
   <p id="review-note"></p>
  </div>
 </dialog><canvas id="parade" aria-hidden="true" hidden></canvas>
-<dialog id="rooms" aria-labelledby="room-title">
- <header class="dialog-head"><h2 id="room-title">Play Together</h2><div class="room-top"><button class="dialog-action" id="invite" type="button" hidden>Copy Invite</button><button class="dialog-action" id="leave-room" type="button" hidden>Leave Room</button><button id="close-room" type="button" class="dialog-action close-action" autofocus>Done</button></div></header>
- <div class="dialog-body room-fields">
-  <div id="name-wrap"><span id="name-swatch" aria-hidden="true"></span><input id="player-name" maxlength="24" aria-label="Your Name" autocomplete="nickname" placeholder="Your Name"></div>
+<dialog class="game-panel" id="rooms" aria-labelledby="room-title">
+ <header class="panel-head"><h2 id="room-title">Play Together</h2>
+  <button id="close-room" type="button" class="panel-action panel-icon" aria-label="Close room settings" autofocus><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ </header>
+ <div class="panel-body room-fields">
+  <p id="room-info"></p>
+  <label id="name-wrap">Your name<span><i id="name-swatch" aria-hidden="true"></i><input id="player-name" maxlength="24" autocomplete="nickname" placeholder="Player"></span></label>
   <p id="room-status" role="status"></p>
-  <div id="invite-fallback" hidden><label for="invite-url">Copy This Link</label><input id="invite-url" type="url" readonly></div>
-  <div class="room-actions"><button class="dialog-action main-action" id="create-room" type="button">Create Room</button><button class="dialog-action main-action" id="join-room" type="button" hidden>Join Room</button></div>
+  <div id="invite-fallback" hidden><label for="invite-url">Copy this link</label><input id="invite-url" type="url" readonly></div>
+  <div class="room-actions">
+   <button class="panel-action" id="leave-room" type="button" hidden>Leave Room</button>
+   <button class="panel-action main-action" id="invite" type="button" hidden>Copy Invite</button>
+   <button class="panel-action main-action" id="create-room" type="button">Create Room</button>
+   <button class="panel-action main-action" id="join-room" type="button" hidden>Join Room</button>
+  </div>
  </div>
 </dialog>
 <script type="module">
@@ -484,14 +493,14 @@ function reviewState(state,title='',detail='',retry=false){
  $('review-detail').textContent=detail;$('review-retry').hidden=!retry;
  if(!$('review').open)$('review').showModal();
 }
-function wordVerdict(ok){
+function wordVerdict(ok,reason='Not valid'){
  const label=document.createElement('span');
  const glyph=document.createElementNS('http://www.w3.org/2000/svg','svg');
  const path=document.createElementNS(glyph.namespaceURI,'path');
  glyph.setAttribute('viewBox','0 0 18 18');glyph.setAttribute('class','icon');glyph.setAttribute('aria-hidden','true');
  path.setAttribute('d',ok?'m4 9 3 3 7-7':'m5 5 8 8m0-8-8 8');
  glyph.append(path);label.className='word-verdict';label.toggleAttribute('data-invalid',!ok);
- label.append(glyph,ok?'Valid':'Not Valid');return label;
+ label.append(glyph,ok?'Valid':reason);return label;
 }
 async function checkWords(){
  const dialog=$('review'),list=$('review-list'),btn=$('check');
@@ -508,8 +517,8 @@ async function checkWords(){
    const li=document.createElement('li'),spelling=document.createElement('strong');
    spelling.textContent=word;
    const run=document.createElement('span');
-   run.append(spelling,' '+label.toLowerCase());
-   li.append(run,wordVerdict(false));list.append(li);
+   run.className='short-run';run.append(spelling,' '+label.toLowerCase());
+   li.append(run,wordVerdict(false,'Too short'));list.append(li);
   }
   $('review-note').textContent='Words need at least 3 letters, even where they cross.';
  }
@@ -821,12 +830,14 @@ function roomUI(){
  $('create-room').textContent=roomPending&&!linked?'Creating…':'Create Room';
  $('join-room').textContent=roomPending&&linked?'Joining…':'Join Room';
  $('invite').hidden=!joined;$('leave-room').hidden=!joined&&!linked;$('leave-room').textContent=joined?'Leave Room':'Play Solo';
- $('leave-room').toggleAttribute('data-leave',joined);$('name-wrap').hidden=badInvite&&!joined;playerName.disabled=roomPending;
+ $('leave-room').classList.toggle('main-action',badInvite&&!joined);$('name-wrap').hidden=badInvite&&!joined;playerName.disabled=roomPending;
  const together=joined||staging;
 
  $('mode-solo').setAttribute('aria-pressed',String(!together));
  $('mode-together').setAttribute('aria-pressed',String(together));
  for(const id of ['roll','clock-toggle','check'])$(id).disabled=staging;
+ $('room-info').textContent=joined?($('room-count').hidden?'':$('room-count-label').textContent):
+  badInvite?'':linked?'Join your friend’s board and move the dice together.':'Invite friends to play on your current board.';
  $('room-title').textContent=joined?'Shared Board':badInvite?'Invite Unavailable':linked?'Join a Room':'Play Together';
 }
 function paintRoomCount(peers){
@@ -837,6 +848,7 @@ function paintRoomCount(peers){
   $('room-count-label').textContent=value+(count===1?' player connected':' players connected');
  }
  $('room-count').hidden=!!roomState.failures||roomState.closed;
+ if(!$('room-count').hidden&&$('room-info').textContent!==$('room-count-label').textContent)$('room-info').textContent=$('room-count-label').textContent;
 }
 function applyRoom(r,seq=0){
  const s=roomState;
@@ -959,7 +971,7 @@ function paintRoomHealth(mode,s=roomState,seq=0){
   s.failures=mode==='retry'?s.failures+1:0;
   s.closed=mode==='closed';
  }
- if(mode!=='ok'||!s)$('room-count').hidden=true;
+ if(mode!=='ok'||!s){$('room-count').hidden=true;$('room-info').textContent=''}
  $('room-health').hidden=mode==='ok';
  $('room-health-text').textContent=mode==='closed'?'Room disconnected':mode==='retry'?'Reconnecting…':'';
  $('room-rejoin').hidden=mode!=='closed';
