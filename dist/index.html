@@ -163,7 +163,7 @@ dialog input::placeholder{color:var(--sheet-muted);opacity:1}
  </div>
 </dialog>
 <script type="module">
-import {wordsOnBoard,arrangementKey} from "./rules.mjs";
+import {wordsOnBoard,arrangementKey,validatedWins} from "./rules.mjs";
 const $=id=>document.getElementById(id), table=$('table');
 const key='qless-tabletop-v5';
 // Face sets transcribed by owners of the physical game.
@@ -497,26 +497,46 @@ async function checkWords(){
  const dialog=$('review'),list=$('review-list'),btn=$('check');
  const board=()=>roomState?.board??dice,boardKey=()=>board().map(d=>[d.letter,d.x,d.y].join(',')).join('|');
  const run=++reviewRun;
- const key=boardKey(),{overlap,words,complete}=wordsOnBoard(board());
+ const key=boardKey(),{overlap,words,shortRuns,complete}=wordsOnBoard(board());
  list.replaceChildren();$('review-note').textContent='';
  if(active.size||rolling||overlap||Object.keys(roomState?.locks??{}).length){
   reviewState('moving','Tiles are moving','Check again when they’re down.',true);return;
  }
- if(!words.length){reviewState('empty','No words yet','Make a word with 3 or more letters.');return}
+ function showShortRuns(){
+  if(!shortRuns.length)return;
+  for(const {word,label} of shortRuns){
+   const li=document.createElement('li'),spelling=document.createElement('strong');
+   spelling.textContent=word;
+   const run=document.createElement('span');
+   run.append(spelling,' '+label.toLowerCase());
+   li.append(run,wordVerdict(false));list.append(li);
+  }
+  $('review-note').textContent='Words need at least 3 letters, even where they cross.';
+ }
+ if(!words.length){
+  if(shortRuns.length){showShortRuns();reviewState('results')}
+  else reviewState('empty','No words yet','Make a word with 3 or more letters.');
+  return;
+ }
  const pending=setTimeout(()=>{if(run===reviewRun)reviewState('checking','Checking words…')},220);
  btn.setAttribute('aria-busy','true');
  try{
   const dict=await lookupWords(words.map(({word})=>word));
   if(run!==reviewRun)return;
   if(key!==boardKey()){reviewState('changed','Board changed','Check the new arrangement.',true);return}
+  showShortRuns();
   const unique=[...new Set(words.map(({word})=>word))],valid=unique.every(word=>dict.has(word));
   for(const word of unique){
    const li=document.createElement('li'),spelling=document.createElement('strong');
    spelling.textContent=word;li.append(spelling,wordVerdict(dict.has(word)));list.append(li);
   }
-  if(valid&&!complete)$('review-note').textContent='Connect all 12 dice.';
+  if(valid&&!complete&&!shortRuns.length)$('review-note').textContent='Connect all 12 dice.';
   reviewState('results');
- }catch{if(run===reviewRun)reviewState('error','Word list unavailable','Try again in a moment.',true)}
+ }catch{
+  if(run!==reviewRun)return;
+  if(key===boardKey())showShortRuns();
+  reviewState('error','Word list unavailable','Try again in a moment.',true);
+ }
  finally{clearTimeout(pending);if(run===reviewRun)btn.removeAttribute('aria-busy')}
 }
 $('check').onclick=checkWords;$('review-retry').onclick=checkWords;
@@ -544,7 +564,6 @@ function resetClock(at){clockStart=Number.isFinite(at)?at:Date.now();clockEnd=nu
 function finishClock(at){if(clockEnd===null){clockEnd=at;storeClock();paintClock()}}
 $('clock-toggle').onclick=()=>{clockOn=!clockOn;try{localStorage.setItem('qless-clock-on',clockOn?'on':'off')}catch{}paintClock()};
 setInterval(()=>{if(clockOn&&clockEnd===null)paintClock()},250);
-paintClock();storeClock();
 const roomId=()=>new URL(location.href).searchParams.get('room');
 const playerName=$('player-name');
 try{playerName.value=localStorage.getItem('qless-name')||''}catch{}
@@ -1054,7 +1073,12 @@ try{
 }catch{}
 if(!dice.length){dice=spread(roll());resetClock();save()}
 mount();
-if(clockEnd!==null&&!soloWins.size){soloWins.add(arrangementKey(dice));storeClock();}
+if(clockEnd!==null){
+ const keys=soloWins.size?[...soloWins]:[arrangementKey(dice)];
+ soloWins=new Set(validatedWins(dice,keys,layout=>wordsOnBoard(layout).complete));
+ if(!soloWins.size)clockEnd=null;
+}
+storeClock();paintClock();
 if(roomId()){
  showRoomSetup();
  retrySeat=performance.getEntriesByType('navigation')[0]?.type==='reload'?savedSeat():null;

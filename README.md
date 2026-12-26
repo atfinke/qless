@@ -23,6 +23,10 @@ QLESS_WORDLIST=/path/to/wordlist.txt npm run dev
 
 The live site's bundled dictionary and deployment credentials/configuration are not included here. The public repository is a source snapshot, not the live deployment pipeline.
 
+## Checking words
+
+- Word Check flags every two-letter sequence with its direction, even when both letters belong to longer words on the other axis.
+
 ## Layout
 
 - `dist/index.html`: responsive board, word-check UI, and multiplayer client.
