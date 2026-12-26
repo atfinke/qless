@@ -1,4 +1,19 @@
 import {cell} from './board.mjs';
+import {wordsOnBoard} from './rules.mjs';
+
+const home='https://qless.j3d1.chatgpt.site/';
+
+// Only accept a published homepage. In particular, never use location.href.
+export function publicHome(configured){
+ try{
+  const url=new URL(configured);
+  const host=url.hostname;
+  if(url.protocol==='https:'&&!url.port&&!url.username&&!url.password&&url.pathname==='/'&&
+     /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(host)&&
+     !/\.(localhost|local|internal|test|invalid|example|lan)$/.test(host))return url.origin+'/';
+ }catch{}
+ return home;
+}
 
 export function timeLabel(ms){
  if(!Number.isFinite(ms)||ms<0)return '';
@@ -68,4 +83,122 @@ export function drawBoard(ctx,board,rect,gridRect){
   type(ctx,letter,x,y-size*.037,ink,'820 '+size*.58+'px',size*.85);
  }
  ctx.restore();
+}
+
+function wordmark(ctx,x,y){
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.rotate(-8*Math.PI/180);
+ box(ctx,-46,-41,92,92,22,'#8cae4a');
+ box(ctx,-46,-46,92,92,22,mint);
+ type(ctx,'Q',0,0,ink,'850 68px',83);
+ ctx.restore();
+ type(ctx,'less',x+125,y,ivory,'820 74px',145);
+}
+
+function renderImage(board,time,url){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=1200;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#172a25';ctx.fillRect(0,0,1200,1200);
+ wordmark(ctx,time?126:525,119);
+ if(time){
+  ctx.font='750 51px system-ui,sans-serif';
+  const width=ctx.measureText(time).width+68;
+  box(ctx,1120-width,76,width,86,20,mint);
+  type(ctx,time,1120-width/2,119,ink,'750 51px',width-46);
+ }
+ drawBoard(ctx,board,{x:68,y:211,width:1064,height:808},{x:0,y:211,width:1200,height:808});
+ type(ctx,new URL(url).host,600,1110,'#c9d9cc','650 46px',1040);
+ return canvas;
+}
+
+// Some share targets accept files alone but reject a file plus a link.
+export function shareData(file,url,platform){
+ if(!platform.share||!platform.canShare)return null;
+ for(const data of [{files:[file],url},{files:[file]}]){
+  if(platform.canShare(data))return data;
+ }
+ return null;
+}
+
+// Freeze the visual ingredients before another tile moves or a room sync arrives.
+export function shareSnapshot({board,elapsedMs,clockOn}){
+ const tiles=board.map(({letter,x,y})=>({letter,x,y}));
+ const time=timeLabel(elapsedMs);
+ return {tiles,time,includeTime:!!time&&!!clockOn};
+}
+
+export function openShare(solution){
+ const {tiles,time,includeTime}=shareSnapshot(solution);
+ const url=publicHome(document.querySelector('meta[name="qless-home"]')?.content);
+ const words=wordsOnBoard(tiles).words.map(w=>w.word).join(', ');
+ const dialog=document.createElement('dialog');
+ dialog.id='share-solution';
+ dialog.setAttribute('aria-labelledby','share-title');
+ dialog.className='game-panel';
+ dialog.innerHTML=`
+ <header class="panel-head"><h2 id="share-title">Share Solution</h2>
+  <button type="button" class="panel-action panel-icon" aria-label="Close preview" autofocus></button>
+ </header>
+ <div class="panel-body">
+  <img id="share-preview" alt="Solved Q-Less board">
+  <div class="share-options">
+   <label>Include time<input type="checkbox" id="share-time"></label>
+   <footer>
+    <a id="share-save" class="panel-action" download="qless.png"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save Image</a>
+    <button id="share-send" type="button" class="panel-action main-action" hidden>Share</button>
+   </footer>
+   <p role="status"></p>
+  </div>
+ </div>`;
+ const preview=dialog.querySelector('img'),toggle=dialog.querySelector('input');
+ const save=dialog.querySelector('a'),send=dialog.querySelector('#share-send');
+ const status=dialog.querySelector('p');
+ const glyph=id=>document.querySelector('#'+id+' svg').cloneNode(true);
+ dialog.querySelector('button').append(glyph('history-done'));
+ send.prepend(glyph('share-open'));
+ dialog.querySelector('label').prepend(glyph('clock-toggle'));
+ let src,data,version=0;
+ function render(){
+  const current=++version;
+  const label=toggle.checked?time:'';
+  save.removeAttribute('href');
+  send.disabled=true;
+  status.textContent='';
+  save.setAttribute('aria-disabled','true');
+  renderImage(tiles,label,url).toBlob(blob=>{
+   if(current!==version||!dialog.open)return;
+   if(!blob){status.textContent='Could not create the image. Please try again.';return}
+   if(src)URL.revokeObjectURL(src);
+   save.removeAttribute('aria-disabled');
+   src=URL.createObjectURL(blob);
+   preview.alt='Solved Q-Less board: '+words+(label?' in '+label:'');
+   preview.src=save.href=src;
+   const file=new File([blob],save.download,{type:'image/png'});
+   data=shareData(file,url,navigator);
+   send.hidden=!data;
+   send.disabled=false;
+   save.classList.toggle('main-action',!data);
+  },'image/png');
+ }
+ send.onclick=async()=>{
+  send.disabled=true;
+  status.textContent='';
+  try{await navigator.share(data)}
+  catch(err){
+   if(err.name!=='AbortError')status.textContent='Unable to share. Try saving the image instead.';
+  }finally{send.disabled=false}
+ };
+ dialog.querySelector('label').hidden=!time;
+ toggle.checked=includeTime;
+ toggle.onchange=render;
+ dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.onclose=()=>{
+  if(src)URL.revokeObjectURL(src);
+  dialog.remove();
+ };
+ document.body.append(dialog);
+ dialog.showModal();
+ render();
 }

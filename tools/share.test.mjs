@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {gridPoints,timeLabel,tileLayout} from '../dist/share.mjs';
+import {gridPoints,publicHome,timeLabel,tileLayout,shareData,shareSnapshot} from '../dist/share.mjs';
 
 const rect={x:68,y:211,width:1064,height:808};
 const board=cols=>[...'TREETREETREE'].map((letter,i)=>({letter,x:60*(i%cols),y:60*Math.floor(i/cols)}));
@@ -68,4 +68,38 @@ test('share time distinguishes an untimed or unavailable solution from zero elap
  assert.equal(timeLabel(0),'00:00');
  assert.equal(timeLabel(31999),'00:31');
  assert.equal(timeLabel(3690000),'1:01:30');
+});
+
+test('the selected snapshot survives live changes and follows the clock only for the initial preview',()=>{
+ const solution={board:board(4),elapsedMs:31999,clockOn:true};
+ solution.board[0].player='Guest';
+ const snap=shareSnapshot(solution);
+ solution.board[0].x+=60;
+ assert.deepEqual(snap.tiles,board(4));
+ assert.equal(snap.includeTime,true);
+ assert.equal(snap.time,'00:31');
+ const hidden=shareSnapshot({...solution,clockOn:false});
+ assert.equal(hidden.includeTime,false);
+ assert.equal(hidden.time,'00:31');
+ const untimed=shareSnapshot({...solution,elapsedMs:null});
+ assert.equal(untimed.includeTime,false);
+ assert.equal(untimed.time,'');
+});
+
+test('public homepage cannot include the current room, credentials or a local host',()=>{
+ const fallback='https://qless.j3d1.chatgpt.site/';
+ for(const input of [undefined,'','/','http://game.org','https://dev.local','https://localhost:4173',
+  'https://127.0.0.1','https://[::1]','https://user:pw@game.org','https://game.org/room/secret']){
+  assert.equal(publicHome(input),fallback);
+ }
+ assert.equal(publicHome('https://play.game.org/?room=secret#seat'),'https://play.game.org/');
+});
+
+test('file sharing prefers the public link and never sends a link without the image',()=>{
+ const file=new File(['image'],'qless.png',{type:'image/png'}),url=publicHome();
+ const share=()=>assert.fail('capability checks cannot open the share sheet');
+ assert.equal(shareData(file,url,{}),null);
+ assert.equal(shareData(file,url,{share,canShare:()=>false}),null);
+ assert.deepEqual(shareData(file,url,{share,canShare:d=>!d.url}),{files:[file]});
+ assert.deepEqual(shareData(file,url,{share,canShare:()=>true}),{files:[file],url});
 });

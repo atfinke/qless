@@ -23,20 +23,21 @@ QLESS_WORDLIST=/path/to/wordlist.txt npm run dev
 
 The live site's bundled dictionary and deployment credentials/configuration are not included here. The public repository is a source snapshot, not the live deployment pipeline.
 
-## Checking and saving
+## Checking, saving and sharing
 
 - Word Check flags every two-letter sequence with its direction, even when both letters belong to longer words on the other axis.
 - When you open Word Check, the browser requests a short Wiktionary definition for each distinct accepted word from [Free Dictionary API](https://dictionaryapi.dev/). Requests omit credentials and referrers and contain only the word. No key is required. Definitions are optional and cached in memory. Offline, failed, or missing entries leave the local verdict unchanged. The displayed definitions link to their sources and are licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - Open **Game History** from the toolbar to browse solved games and step through distinct solutions without changing your board. The timer stops on the first solution. Later layouts have their own completion dates and no separate time.
 - Each browser uses a random key stored in local storage to access its history on this server. Clearing site data or changing origins loses access. A display name cannot recover history. Together saves a copy for each connected participant at the time of the solve, including their display names. Leaving or expiring a room does not remove saved games.
 - Failed Solo saves queue locally and retry on reconnect, reload or opening history. Older current boards still load, but there is no backfill of previous games.
+- Use **Share Solution** on a solved board or in history to preview a PNG. Include time follows the timer preference by default and can be changed per image. Use the system share sheet where supported or save the PNG. Images are rendered locally and omit room links and player names. Set `QLESS_HOME` to the public HTTPS origin at build time to change the printed URL. The default is the hosted game linked above.
 
 ## Layout
 
 - `dist/index.html`: responsive board, word-check UI, and multiplayer client.
 - `dist/rules.mjs`: shared crossword validation.
 - `dist/history.mjs`: private history, pending saves and read-only solution gallery.
-- `dist/share.mjs`: board drawing and grid placement.
+- `dist/share.mjs`: board drawing, PNG export and file sharing.
 - `dist/word-worker.mjs`: browser dictionary checks off the UI thread.
 - `dist/definitions.mjs`: optional definition lookup and in-memory cache.
 - `worker/api.mjs`: room state, player presence, versioned tile moves and the history API.

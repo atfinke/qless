@@ -1,5 +1,5 @@
 import {arrangementKey} from './rules.mjs';
-import {drawBoard,timeLabel as duration} from './share.mjs';
+import {drawBoard,openShare,timeLabel as duration} from './share.mjs';
 
 export function newId(){
  return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -125,6 +125,10 @@ export function setupHistory(archive,clockVisible,durable){
   caption.append(text);
   addTime(caption,solution.elapsedMs);
   const controls=node('div','game-controls');
+  const share=node('button','panel-action main-action','Share');
+  share.setAttribute('aria-label','Share Solution');
+  share.prepend(glyph('share-open'));
+  share.onclick=()=>openShare({...solution,clockOn:clockVisible()});
   detail.replaceChildren(boardImage(solution),caption,controls);
   if(game.solutions.length>1){
    const nav=node('div','solution-nav');
@@ -148,6 +152,7 @@ export function setupHistory(archive,clockVisible,durable){
     (target.disabled?(moveFocus===1?prev:next):target).focus({preventScroll:true});
    }
   }
+  controls.append(share);
   if(!moveFocus){dialog.scrollTop=0;back.focus({preventScroll:true})}
   updateEdge();
  }

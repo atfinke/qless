@@ -91,6 +91,7 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 .die.held .die-ring,.die.remote-moving .die-ring,.die.moving[style*="--holder"] .die-ring{opacity:1;scale:1}
 .die.flipping .die-ring{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.die-ring{transition:none}}
+#share-open{background:var(--mint);color:var(--ink)}
 /* Dialogs share the palette and touch targets of the dock. */
 .game-panel{
  margin:auto;padding:0;overscroll-behavior:contain;
@@ -204,11 +205,32 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
  .game-caption{margin:0}.game-controls{flex-wrap:wrap}
 }
 #history-done{margin-left:auto}
+body:has(#share-solution[open]) #history-dialog{visibility:hidden}
+body:has(#share-solution[open]) #history-dialog::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+#share-preview{display:block;margin:auto;width:min(100%,max(155px,100dvh - 260px));aspect-ratio:1;border-radius:13px;background:var(--desk);color:inherit;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto}
+.share-options label{display:flex;align-items:center;gap:9px;min-height:60px;font-size:.95rem;font-weight:620;cursor:pointer}
+#share-time{margin:0 0 0 auto;width:40px;height:24px;min-height:0;appearance:none;padding:3px;border-radius:18px;border:0;background:#61716b;cursor:pointer}
+#share-time::before{content:"";display:block;border-radius:50%;background:#f4f2e4;width:18px;height:18px}
+#share-time:checked{background:var(--mint)}
+#share-time:checked::before{transform:translateX(16px);background:var(--ink)}
+@media(prefers-reduced-motion:no-preference){#share-time::before{transition:transform .14s ease-out}}
+.share-options footer{display:flex;flex-wrap:wrap;gap:10px}
+.share-options label[hidden]+footer{margin-top:16px}
+.share-options footer .panel-action{flex:1 1 auto;padding-inline:10px;border:1px solid #52695d}
+.share-options footer .main-action{border-color:transparent}
+.share-options p:empty{display:none}
+.share-options p:not(:empty){padding-top:10px}
+@media(max-height:480px) and (min-width:540px){
+ #share-solution{width:min(630px,calc(100% - 24px))}
+ #share-solution .panel-body{display:grid;grid-template-columns:1fr 1.35fr;align-items:center;gap:20px}
+ #share-preview{width:min(100%,max(126px,100dvh - 116px))}
+}
 </style>
 </head><body><main>
 <div id="table" aria-label="Dice tabletop"><canvas id="grid" aria-hidden="true"></canvas></div><div id="room-health" hidden><span id="room-health-text" role="status"></span><button id="room-rejoin" type="button" hidden>Rejoin</button></div>
 <header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><div class="header-meta"><div id="room-count" role="status" aria-atomic="true" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="3.2"/><path d="M3.2 16.8v-.7a6.8 6.8 0 0 1 13.6 0v.7a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2Z"/></svg><span id="room-count-number" aria-hidden="true"></span><span id="room-count-label" class="sr-only"></span></div><div id="clock" role="timer" aria-label="Elapsed time"></div></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls"><button id="roll" class="control icon-only" type="button" title="Reroll all dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01" stroke-width="2.4"/></svg><span class="label">Reroll</span></button><button id="center" class="control icon-only" type="button" title="Center board"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3"/><circle cx="12" cy="12" r="2"/></svg><span class="label">Center</span></button><button id="check" class="control icon-only" type="button" title="Check Words" aria-label="Check Words"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.7c-2.6-2.4-5.5-2.9-9-1.6v13.2c3.5-1.3 6.4-.8 9 1.6 2.6-2.4 5.5-2.9 9-1.6V5.1c-3.5-1.3-6.4-.8-9 1.6Zm0 0v13.2"/><path d="M6.5 9.2c1.1-.1 2.1.2 3 .8m5 0c.9-.6 1.9-.9 3-.8"/></svg></button><button id="clock-toggle" class="control icon-only" type="button" title="Show timer" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/></svg><span class="label">Show timer</span></button>
 <button class="control icon-only" type="button" id="history-open" aria-label="Game History" title="Game History" aria-haspopup="dialog"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7.1M3 5v6h6M12 7v5l3.5 2"/></svg></button>
+<button class="control icon-only" type="button" id="share-open" aria-label="Share Solution" title="Share Solution" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6l4-4 4 4M12 2v12M7 10H4v11h16V10h-3"/></svg></button>
 </nav></div><p id="status" class="sr-only" role="status">Drag dice anywhere or use arrow keys on a focused die.</p>
 </main>
 <dialog class="game-panel" id="history-dialog" aria-labelledby="history-title">
@@ -260,7 +282,7 @@ import {definitionFor} from "./definitions.mjs";
 const $=id=>document.getElementById(id), table=$('table');
 const key='qless-tabletop-v5';
 import {createArchive,deviceId,newId,setupHistory} from './history.mjs';
-import {drawGrid,timeLabel} from './share.mjs';
+import {drawGrid,openShare,timeLabel} from './share.mjs';
 let storage,device;
 try{device=deviceId(localStorage);storage=localStorage}catch{device=newId()}
 const headers={'Content-Type':'application/json','X-Qless-Device':device};
@@ -273,6 +295,15 @@ setupHistory(archive,()=>clockOn,!!storage);
 window.addEventListener('online',archive.flush);
 void archive.flush();
 let gameId=newId();
+function clearShare(){
+ $('share-open').hidden=true;
+ $('share-open').onclick=null;
+}
+function offerShare(board,elapsedMs){
+ const snapshot=board.map(d=>({...d}));
+ $('share-open').hidden=false;
+ $('share-open').onclick=()=>openShare({board:snapshot,elapsedMs,clockOn});
+}
 // Face sets transcribed by owners of the physical game.
 const faces=['MMLLBY','VFGKPP','HHNNRR','DFRLLW','RRDLGG','XKBSZN','WHHTTP','CCBTJD','CCMTTS','OIINNY','AEIOUU','AAEEOO'];
 import {cell,cap,bounds,closest,axisFrame,dragAxis} from "./board.mjs";
@@ -433,7 +464,7 @@ table.onpointerdown=e=>{
  const d=dice[i],p=el._render??[d.x,d.y,0,0,0];
  const a={i,x:e.clientX,y:e.clientY,ox:p[0],oy:p[1],homeX:d.x,homeY:d.y,rx:0,ry:0,view:[scale,originX,originY],target:null,
   pose:[...p],v:[0,0,0,0,0],lean:i%2?1:-1,started:false};
- autoRun++;active.set(e.pointerId,a);table.setPointerCapture(e.pointerId);
+ clearShare();autoRun++;active.set(e.pointerId,a);table.setPointerCapture(e.pointerId);
  if(roomState){a.lease=newLease();a.claim=act({op:'grab',i,lease:a.lease,round:roomState.round}).then(ok=>{if(ok&&active.get(e.pointerId)===a)pokeRoom();return ok})}
 };
 table.onpointermove=e=>{
@@ -582,6 +613,7 @@ function showVictory(at,animate=true){
 let autoRun=0;
 async function autoCheckSolo(){
  const run=++autoRun;
+ clearShare();
  if(roomState||staging||active.size||rolling)return;
  const {complete,words}=wordsOnBoard(dice);
  if(!complete)return;
@@ -595,6 +627,7 @@ async function autoCheckSolo(){
     void archive.record(gameId,dice,at,duration);
     soloWins.add(signature);showVictory(at);storeClock();
    }
+   offerShare(dice,signature===soloWins.values().next().value&&clockEnd!==null?Math.max(0,clockEnd-clockStart):null);
   }
  }catch{/* Manual Check can still retry the word list. */}
 }
@@ -692,7 +725,7 @@ function paintClock(){
  $('clock-toggle').setAttribute('aria-pressed',String(clockOn));
 }
 function resetClock(at){
- autoRun++;
+ clearShare();autoRun++;
  clockStart=Number.isFinite(at)?at:Date.now();clockEnd=null;
  if(!roomState){gameId=newId();soloWins.clear()}
  storeClock();paintClock();
@@ -1029,6 +1062,10 @@ function applyRoom(r,seq=0){
  renderPeers(r.peers);
  if(r.solvedAt){if(freshWin)showVictory(r.solvedAt);else finishClock(r.solvedAt);}
  if(changed){
+  clearShare();
+  if(r.solvedAt&&!Object.keys(r.locks).length&&wins.includes(arrangementKey(r.board))&&wordsOnBoard(r.board).complete){
+   offerShare(r.board,r.elapsedMs??null);
+  }
   persistShared();
  }
 }
