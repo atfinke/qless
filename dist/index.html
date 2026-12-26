@@ -8,12 +8,13 @@
 *{box-sizing:border-box}
 html,body{margin:0;overflow:hidden;overscroll-behavior:none}
 main{position:fixed;inset:0}
+button,a,label,input{-webkit-tap-highlight-color:transparent}
 button,input{font:inherit}button,summary{touch-action:manipulation;color:inherit}
 :where(button,summary,input,a):focus-visible{outline:3px solid #e4ffa6;outline-offset:3px}
 [hidden]{display:none!important}
 button:disabled{cursor:default}
 .icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.topbar{position:absolute;z-index:1;top:max(5px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));height:41px;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);column-gap:4px;align-items:center;pointer-events:none}
+.topbar{position:absolute;z-index:1;top:max(5px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));height:41px;container-type:inline-size;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);column-gap:4px;align-items:center;pointer-events:none}
 .brand{justify-self:start;display:flex;align-items:center;gap:8px;pointer-events:none}
 .play-mode{display:flex;align-items:stretch;gap:2px;padding:2px;grid-column:2;background:#20342d;border:1px solid #43594e;border-radius:11px;pointer-events:auto}
 .play-mode button{padding:0 12px;min-height:34px;min-width:49px;border:0;border-radius:8px;background:transparent;color:#c6d2c9;font-weight:700;font-size:.875rem;cursor:pointer}
@@ -40,12 +41,32 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
  .play-mode button{padding-inline:8px;min-width:44px}.play-mode button:last-child{min-width:72px}
  .header-meta{gap:6px}#room-count{gap:3px}#clock{padding-inline:5px;font-size:.875rem}
 }
+/* Extend the touch targets without adding height to the switch. */
+.play-mode button{position:relative}
+.play-mode button::before::before{content:"";position:absolute;inset:-5px 0}
+@container (max-width:22rem){
+ .play-mode button{padding-inline:7px;min-width:44px}
+ .play-mode button:last-child{min-width:68px}
+ .header-meta{gap:5px}
+ #clock{padding-inline:5px;font-size:.875rem}
+}
+@container (max-width:19rem){
+ .brand h1 span:last-child{display:none}
+ .brand-mark{width:29px;height:29px;font-size:20px}
+ .play-mode button{padding-inline:5px;font-size:min(.875rem,4.8cqi)}
+ #room-count,#clock{font-size:min(.875rem,4.8cqi)}
+}
 #room-health{position:absolute;z-index:3;top:max(53px,calc(env(safe-area-inset-top) + 48px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;background:#f4f2e4;color:#20342d;border:1px solid #cdd0c1;border-radius:8px;font-size:.875rem;font-weight:720;white-space:nowrap}
 #room-rejoin{border:0;background:#203f32;color:#fffdf5;border-radius:5px;padding:5px 8px;cursor:pointer}
 .dock{position:absolute;z-index:2;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px)}
 .toolbar{display:grid;grid-auto-flow:column;grid-auto-columns:44px;align-items:center;gap:4px;padding:5px;border:1px solid var(--line);background:#20342d;border-radius:15px;box-shadow:0 5px 18px #0b171343}
 .toolbar .control{width:100%;padding-inline:4px}
+/* Give the one action that replaces the board a little extra separation. */
+.toolbar:has(#roll:not([hidden])){grid-template-columns:54px}
+#roll{width:44px;position:relative}
+#roll::after{content:"";position:absolute;pointer-events:none;left:50px;width:1px;height:18px;background:#486055}
 .icon-only .label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.toolbar .icon{width:20px;height:20px}
 @media(max-width:330px){.toolbar{gap:2px}}
 .control{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid transparent;border-radius:9px;padding:7px 11px;font-size:.875rem;font-weight:690;background:transparent;color:#f5f4e9;cursor:pointer;white-space:nowrap;text-decoration:none}
 .control:disabled{color:#84988d}
@@ -53,13 +74,22 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 @media(hover:hover){.control:not(:disabled):hover{background:#344c40}.control.primary:hover{background:#ebffbb}.die:hover{background:#fffdf3}}
 #table{position:absolute;inset:max(48px,calc(env(safe-area-inset-top) + 43px)) 0 max(72px,calc(env(safe-area-inset-bottom) + 65px));z-index:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background-color:var(--desk)}
 #grid{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.die{position:absolute;left:0;top:0;width:48px;height:48px;border:1px solid #d6d5c3;border-radius:11px;background:#f4f2e4;color:#162921;box-shadow:inset 0 -4px #ceccba,0 3px 7px #09171099;font-size:1.66rem;font-weight:820;line-height:1;display:grid;place-items:center;padding:0 0 2px;touch-action:none;cursor:grab}
-.die.moving{cursor:grabbing;box-shadow:inset 0 -4px #ceccba,0 12px 22px #091710bf}
+.die{
+ --radius:calc(var(--die,48px)*.22);--lip:inset 0 calc(var(--die,48px)*-.075) #ceccba;
+ --rest:0 3px 6px #09171080;--lift:0 16px 23px -5px #07130fd9;
+ position:absolute;left:0;top:0;width:var(--die,48px);height:var(--die,48px);
+ display:grid;place-items:center;transform-style:preserve-3d;
+ color:#162921;font-size:calc(var(--die,48px)*.58);font-weight:820;line-height:1;
+ cursor:grab;touch-action:none
+}
+.die,.die.flipping .die-face{
+ border:1px solid #d6d5c3;border-radius:var(--radius);background:#f4f2e4;
+ box-shadow:var(--lip),var(--rest);padding:0 0 calc(var(--die,48px)*.075)
+}
+.die.moving,.die.remote-moving{outline:0;cursor:grabbing;box-shadow:var(--lip),var(--lift)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
 #parade{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none}
 
-.die{width:var(--die,48px);height:var(--die,48px);font-size:calc(var(--die,48px)*.57);transform-style:preserve-3d}
-.die.moving{outline:0;box-shadow:inset 0 -4px #ceccba,0 19px 24px -4px #07130fd9}
 .peer{position:absolute;top:0;left:0;z-index:20000;pointer-events:none;display:flex;align-items:flex-start;gap:4px;filter:drop-shadow(0 2px 3px #07100e);will-change:transform}
 .peer svg{width:25px;height:28px;overflow:visible;flex:none}
 #table.is-dragging,#table.is-dragging .die{cursor:grabbing}
@@ -67,18 +97,18 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
  #table,#table .die{cursor:var(--pointer-idle,auto)}
  #table.is-dragging,#table.is-dragging .die{cursor:var(--pointer-grab,grabbing)}
 }
-.die.remote-moving{box-shadow:inset 0 -4px #ceccba,0 19px 24px -4px #07130fd9}
+
 
 .peer b{margin-top:10px;padding:4px 8px;background:linear-gradient(145deg,color-mix(in srgb,var(--tint,#c9f59b) 27%,#142b21),#142b21);color:#fff;border:1px solid color-mix(in srgb,var(--tint,#c9f59b) 62%,#23392f);border-radius:12px;font-size:.8rem;white-space:nowrap;transform-origin:0 50%}
-.peer svg{transform-origin:42% 56%;opacity:.75;transition:opacity .17s ease-out}
+.peer svg{transform-origin:6px 5px;opacity:.75;transition:opacity .17s ease-out}
 .peer.cursor-moving svg{opacity:1}
-.peer b{opacity:0;scale:.94;transition:opacity .15s ease-out,scale .15s ease-out}
+.peer b{max-width:min(40vw,12rem);overflow:hidden;text-overflow:ellipsis;opacity:0;scale:.94;transition:opacity .15s ease-out,scale .15s ease-out}
 .peer.cursor-moving b{opacity:1;scale:1}
 @media(prefers-reduced-motion:reduce){.peer svg,.peer b{transition:none}}
 
 .die span{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .die.flipping{background:transparent;border-color:transparent;box-shadow:none}
-.die.flipping .die-face{position:absolute;inset:-1px;display:grid;place-items:center;padding-bottom:2px;border:1px solid #d6d5c3;border-radius:11px;background:#f4f2e4;color:#162921;box-shadow:inset 0 -4px #ceccba,0 4px 9px #09171080}
+.die.flipping .die-face{position:absolute;inset:-1px;display:grid;place-items:center}
 .die.flipping .die-front{transform:translateZ(3.5px)}
 .die.flipping .die-next{transform:rotateX(180deg) translateZ(3.5px);background:#eeefdf}
 .die.flipping::before,.die.flipping::after{content:"";position:absolute;left:5px;right:5px;height:7px;border-radius:2px;background:#cbcbb5;transform:rotateX(90deg)}
@@ -87,7 +117,7 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 
 
 /* Fade the ring, not the tile or its letter; keep the last holder's color through release. */
-.die-ring{position:absolute;inset:-5px;border:2px solid var(--holder,var(--mint));border-radius:14px;pointer-events:none;opacity:0;scale:.96;transition:opacity 200ms ease-out,scale 200ms ease-out}
+.die-ring{position:absolute;inset:-5px;border:2px solid var(--holder,var(--mint));border-radius:calc(var(--radius) + 4px);pointer-events:none;opacity:0;scale:.96;transition:opacity 200ms ease-out,scale 200ms ease-out}
 .die.held .die-ring,.die.remote-moving .die-ring,.die.moving[style*="--holder"] .die-ring{opacity:1;scale:1}
 .die.flipping .die-ring{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.die-ring{transition:none}}
@@ -227,11 +257,14 @@ body:has(#share-solution[open]) #history-dialog::backdrop{background:transparent
 }
 </style>
 </head><body><main>
-<div id="table" aria-label="Dice tabletop"><canvas id="grid" aria-hidden="true"></canvas></div><div id="room-health" hidden><span id="room-health-text" role="status"></span><button id="room-rejoin" type="button" hidden>Rejoin</button></div>
-<header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><div class="header-meta"><div id="room-count" role="status" aria-atomic="true" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="3.2"/><path d="M3.2 16.8v-.7a6.8 6.8 0 0 1 13.6 0v.7a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2Z"/></svg><span id="room-count-number" aria-hidden="true"></span><span id="room-count-label" class="sr-only"></span></div><div id="clock" role="timer" aria-label="Elapsed time"></div></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls"><button id="roll" class="control icon-only" type="button" title="Reroll all dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01" stroke-width="2.4"/></svg><span class="label">Reroll</span></button><button id="center" class="control icon-only" type="button" title="Center board"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3"/><circle cx="12" cy="12" r="2"/></svg><span class="label">Center</span></button><button id="check" class="control icon-only" type="button" title="Check Words" aria-label="Check Words"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.7c-2.6-2.4-5.5-2.9-9-1.6v13.2c3.5-1.3 6.4-.8 9 1.6 2.6-2.4 5.5-2.9 9-1.6V5.1c-3.5-1.3-6.4-.8-9 1.6Zm0 0v13.2"/><path d="M6.5 9.2c1.1-.1 2.1.2 3 .8m5 0c.9-.6 1.9-.9 3-.8"/></svg></button><button id="clock-toggle" class="control icon-only" type="button" title="Show timer" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/></svg><span class="label">Show timer</span></button>
-<button class="control icon-only" type="button" id="history-open" aria-label="Game History" title="Game History" aria-haspopup="dialog"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7.1M3 5v6h6M12 7v5l3.5 2"/></svg></button>
-<button class="control icon-only" type="button" id="share-open" aria-label="Share Solution" title="Share Solution" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6l4-4 4 4M12 2v12M7 10H4v11h16V10h-3"/></svg></button>
-</nav></div><p id="status" class="sr-only" role="status">Drag dice anywhere or use arrow keys on a focused die.</p>
+<div id="table" role="group" aria-label="Dice tabletop" aria-describedby="dice-help"><canvas id="grid" aria-hidden="true"></canvas></div><div id="room-health" hidden><span id="room-health-text" role="status"></span><button id="room-rejoin" type="button" hidden>Rejoin</button></div>
+<header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><div class="header-meta"><div id="room-count" role="status" aria-atomic="true" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="3.2"/><path d="M3.2 16.8v-.7a6.8 6.8 0 0 1 13.6 0v.7a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2Z"/></svg><span id="room-count-number" aria-hidden="true"></span><span id="room-count-label" class="sr-only"></span></div><div id="clock" role="timer" aria-label="Elapsed time"></div></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls">
+<button id="roll" class="control icon-only" type="button" title="Reroll all dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01" stroke-width="2.4"/></svg><span class="label">Reroll</span></button>
+<button id="clock-toggle" class="control icon-only" type="button" title="Hide Timer" aria-label="Timer" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/></svg><span class="label">Show timer</span></button>
+<button id="check" class="control icon-only" type="button" title="Word Check" aria-label="Word Check" aria-haspopup="dialog"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.7c-2.6-2.4-5.5-2.9-9-1.6v13.2c3.5-1.3 6.4-.8 9 1.6 2.6-2.4 5.5-2.9 9-1.6V5.1c-3.5-1.3-6.4-.8-9 1.6Zm0 0v13.2"/><path d="M6.5 9.2c1.1-.1 2.1.2 3 .8m5 0c.9-.6 1.9-.9 3-.8"/></svg></button>
+<button class="control icon-only" type="button" id="history-open" aria-label="Game History" title="Game History" aria-haspopup="dialog"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="9" width="19" height="12.5" rx="2.8"/><path d="M5 6h14M8 3h8"/></svg></button>
+<button class="control icon-only" type="button" id="share-open" aria-label="Share Image" title="Share Image" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6l4-4 4 4M12 2v12M7 10H4v11h16V10h-3"/></svg></button>
+</nav></div><p id="dice-help" class="sr-only">Drag dice anywhere or use arrow keys on a focused die.</p><p id="status" class="sr-only" role="status"></p>
 </main>
 <dialog class="game-panel" id="history-dialog" aria-labelledby="history-title">
  <header class="panel-head">
@@ -306,29 +339,32 @@ function offerShare(board,elapsedMs){
 }
 // Face sets transcribed by owners of the physical game.
 const faces=['MMLLBY','VFGKPP','HHNNRR','DFRLLW','RRDLGG','XKBSZN','WHHTTP','CCBTJD','CCMTTS','OIINNY','AEIOUU','AAEEOO'];
-import {cell,cap,bounds,closest,axisFrame,dragAxis} from "./board.mjs";
+import {cell,dieSize,cap,bounds,closest,boardView,dragPoint} from "./board.mjs";
 const sharedX=4,sharedY=3;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let scale=1,originX=0,originY=0,boardW=0,boardH=0,boardLeft=0,boardTop=0;
 let viewFrame=0;
 const frameGain=(at60,ms)=>1-Math.pow(1-at60,ms*60/1000);
-let viewAnchor=[0,0];
+let viewTarget,viewDrag;
+const currentView=()=>({scale,x:originX,y:originY});
 function boardForDrop(){return roomState?.board??dice}
-function dropCell(i,x,y){
- const board=boardForDrop();
- const [l,r,t,b]=bounds(board,i);
+function dropCell(i,x,y,[l,r,t,b]=bounds(boardForDrop(),i)){
  return [cap(x,l,r),cap(y,t,b)];
 }
 function localDrop(i,x,y,velocity=null){
  const target=closest(dice,i,x,y);
  if(!target)return;
- landDie(i,target,velocity);
+ // Reduced motion finishes synchronously and draws from the model. Retain
+ // the actual starting pose for spring motion, then commit before landing.
+ elements[i]._render??=[dice[i].x,dice[i].y,0,0,0];
  [dice[i].x,dice[i].y]=target;
+ landDie(i,target,velocity);
+ elements[i].setAttribute('aria-label',describeDie(i));
  layout(true);save();
 }
 function applyView(s,x,y){
  scale=Math.max(.05,s);originX=x;originY=y;
- table.style.setProperty('--die',(54*scale)+'px');
+ table.style.setProperty('--die',(dieSize*scale)+'px');
  // Project the snap grid with the same camera as position(), including fractional zoom.
  const grid=$('grid'),ctx=grid.getContext('2d');
  if(!ctx||!boardW||!boardH)return;
@@ -341,24 +377,51 @@ function applyView(s,x,y){
   {x:0,y:0,width:boardW,height:boardH},Math.max(.85,1.15*scale));
 }
 function layout(smooth=false){
- cancelAnimationFrame(viewFrame);viewFrame=0;
+ // Only the local drag itself can reveal more space while a die is held.
+ if(smooth&&active.size)return;
  const r=table.getBoundingClientRect(),resized=boardW!==r.width||boardH!==r.height;
  boardW=r.width;boardH=r.height;boardLeft=r.left;boardTop=r.top;
- const points=[...boardForDrop(),...Array.from(active.values())
-  .filter(a=>a.target&&a.started&&!a.dropping)
-  .map(a=>({x:a.target[0]*cell,y:a.target[1]*cell}))];
- if(!points.length)return;
- const x=axisFrame(points.map(d=>d.x),sharedX*2+1,viewAnchor[0]);
- const y=axisFrame(points.map(d=>d.y),sharedY*2+1,viewAnchor[1]);
- const ox=x.center,oy=y.center,next=Math.min(1,(boardW-12)/x.size,(boardH-12)/y.size);
+ const board=boardForDrop();
+ if(!board.length)return;
+ setView(boardView(board,boardW,boardH,smooth&&!resized?viewTarget:null),smooth,{resized});
+}
+function stopView(){
+ cancelAnimationFrame(viewFrame);viewFrame=0;
+ if(!viewDrag)return;
+ // A second grab can interrupt a pan before the board catches the die.
+ const el=elements[viewDrag.i],motion=motions.get(el);
+ if(el?._render){
+  const pose=motion?.p??el._render;
+  const live=currentView();
+  rebasePose(pose,viewTarget,live,motion?.v??viewDrag.v);
+  if(!viewDrag.dropping){
+   const a=viewDrag;
+   const aim=rebasePose([a.ox+a.rx,a.oy+a.ry,0,0,1],viewTarget,live);
+   a.rx=aim[0]-a.ox;a.ry=aim[1]-a.oy;
+  }
+  el._render=pose;
+ }
+ viewDrag=null;
+}
+function setView(target,smooth,{resized=false,drag=null}={}){
+ const {x:ox,y:oy,scale:next}=target;
+ if(smooth&&viewFrame&&next===viewTarget.scale&&ox===viewTarget.x&&oy===viewTarget.y)return;
+ if(viewFrame)stopView();
+ if(drag){
+  rebasePose(drag.pose,currentView(),target,drag.v);
+  elements[drag.i]._render=drag.pose;
+ }
+ viewTarget=target;
  if(!resized&&next===scale&&ox===originX&&oy===originY&&table.style.getPropertyValue('--die'))return;
  if(!smooth||reduced.matches){applyView(next,ox,oy);paint();requestNetworkDraw();return}
- const from=[scale,originX,originY],began=performance.now();
+ viewDrag=drag;
+ const from=[scale,originX,originY],began=performance.now(),duration=drag?155:235;
  const step=(now)=>{
-  const q=cap((now-began)/235,0,1),u=q*q*(3-2*q);
+  const q=cap((now-began)/duration,0,1),u=q*q*(3-2*q);
   applyView(from[0]+(next-from[0])*u,from[1]+(ox-from[1])*u,from[2]+(oy-from[2])*u);
   paint();requestNetworkDraw();
   viewFrame=q<1?requestAnimationFrame(step):0;
+  if(!viewFrame)viewDrag=null;
  };
  viewFrame=requestAnimationFrame(step);
 }
@@ -380,39 +443,47 @@ function spread(letters){
 function roll(){
  return faces.map(f=>f[Math.floor(Math.random()*f.length)]);
 }
-function position(d){
- return 'translate3d(calc('+ (boardW/2+(d.x-originX)*scale)+'px - 50%),calc('+ (boardH/2+(d.y-originY)*scale)+'px - 50%),0)';
+function position(d,lift=0,view){
+ const zoom=view?.scale??scale;
+ let x=boardW/2+(d.x-(view?.x??originX))*zoom,y=boardH/2+(d.y-(view?.y??originY))*zoom;
+ // Keep the die visible until the last finger lifts and the camera catches
+ // up. The drop cell itself can still be beyond the current viewport.
+ const inset=(dieSize/2+16*lift)*scale;
+ x=cap(x,inset,boardW-inset);
+ y=cap(y,inset,boardH-inset);
+ return 'translate3d(calc('+x+'px - 50%),calc('+y+'px - 50%),0)';
 }
 function draw(i){const d=dice[i],e=elements[i];e.style.transform=position(d);e.style.zIndex=d.z}
 function paint(){dice.forEach((_,i)=>{const el=elements[i];if(el._render)renderPose(i,el._render);else draw(i)})}
+function describeDie(i){
+ const {letter,x,y}=dice[i];
+ return letter+' die, column '+x/cell+', row '+y/cell;
+}
 function mount(){
  rollGeneration++;rolling=false;
  elements.forEach(e=>{stopMotion(e);e.getAnimations().forEach(a=>a.cancel());e.remove()});
  elements=dice.map((d,i)=>{
-  const e=document.createElement('button');e.className='die';e.type='button';e.dataset.die=String(i);e.innerHTML='<span class="die-face die-front"></span><span class="die-ring" aria-hidden="true"></span>';e.firstChild.textContent=d.letter;e.setAttribute('aria-label',d.letter+' die');
+  const e=document.createElement('button');e.className='die';e.type='button';e.dataset.die=String(i);e.innerHTML='<span class="die-face die-front"></span><span class="die-ring" aria-hidden="true"></span>';e.firstChild.textContent=d.letter;e.setAttribute('aria-label',describeDie(i));
   e.onkeydown=event=>{const offset={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];if(!offset||rolling||active.size)return;event.preventDefault();
    const target=dropCell(i,d.x/cell+offset[0],d.y/cell+offset[1]);
    if(roomState){
     if(roomState.locks[i]||roomState.pending.has(i)||roomState.closed)return;
     const session=roomState,lease=newLease();
-    act({op:'grab',i,lease,round:session.round}).then(ok=>{if(ok&&roomState===session)act({op:'drop',i,lease,x:target[0],y:target[1]})});return;
+    act({op:'grab',i,lease,round:session.round}).then(async ok=>{
+     if(ok&&roomState===session&&await act({op:'drop',i,lease,x:target[0],y:target[1]}))msg(describeDie(i));
+    });return;
    }
-   localDrop(i,...target);autoCheckSolo()};
+   localDrop(i,...target);msg(describeDie(i));autoCheckSolo()};
   table.append(e);return e;
  });
  serial=Math.max(0,...dice.map(d=>d.z));layout();paint();
-}
-function center(){
- const board=boardForDrop();
- viewAnchor=["x","y"].map(axis=>axisFrame(board.map(d=>d[axis]),1).center);
- layout(true);
 }
 let rolling=false,rollGeneration=0;
 
 function animateRoll(old,shared,startedAt){
  const rollRun=++rollGeneration;resetClock(startedAt);
  rolling=true;
- const pile=shared??spread(roll());viewAnchor=[0,0];
+ const pile=shared??spread(roll());
  dice.forEach((d,i)=>Object.assign(d,pile[i]));
  layout();
  const finishes=[];
@@ -420,7 +491,7 @@ function animateRoll(old,shared,startedAt){
   const el=elements[i],label=el.firstChild,prior=old.dice[i],before=el.style.transform||position(prior);clearCarry(i);draw(i);
   const after=position(d), mid=position({x:prior.x*.54+d.x*.46+(Math.random()-.5)*cell*2,y:prior.y*.54+d.y*.46-cell*.8});
   const spin=i%2?1:-1,duration=530+Math.random()*140;
-  if(reduced.matches){label.textContent=d.letter;el.setAttribute('aria-label',d.letter+' die');continue}
+  if(reduced.matches){label.textContent=d.letter;el.setAttribute('aria-label',describeDie(i));continue}
   // Both faces exist before the first frame; the browser hides the far face.
   const back=document.createElement('span');back.className='die-face die-next';back.textContent=d.letter;back.setAttribute('aria-hidden','true');
   el.classList.add('flipping');el.append(back);
@@ -434,7 +505,7 @@ function animateRoll(old,shared,startedAt){
    ],{duration,fill:'both',easing:'cubic-bezier(.30,.56,.31,1)'});
   finishes.push(animation.finished.catch(()=>{}).then(()=>{
    // Normalize to the same visible face and position, together in one paint.
-   label.textContent=d.letter;el.setAttribute('aria-label',d.letter+' die');
+   label.textContent=d.letter;el.setAttribute('aria-label',describeDie(i));
    back.remove();el.classList.remove('flipping');animation.cancel();
   }));
  }
@@ -444,7 +515,7 @@ function animateRoll(old,shared,startedAt){
 function renderPose(i,p){
  const el=elements[i];el._render=p;
  const [x,y,tilt,pitch,lift]=p;
- el.style.transform=position({x,y:y-(reduced.matches?0:8*lift)})+
+ el.style.transform=position({x,y:y-(reduced.matches?0:8*lift)},lift,viewDrag?.i===i?viewTarget:null)+
   (reduced.matches?'':' perspective(340px) rotateX('+pitch+'deg) rotateZ('+tilt+'deg) scale('+(1+lift*.10)+')');
 }
 function landDie(i,target,velocity=null,pending=false){
@@ -455,14 +526,26 @@ function landDie(i,target,velocity=null,pending=false){
   if(!el._waitingForDrop&&!el.classList.contains('moving'))clearCarry(i);
  },velocity);
 }
+// Carry the tile in the destination view while the grid slides under it.
+// Preserve its screen position and velocity when that view changes.
+function rebasePose(p,from,to,v){
+ const ratio=from.scale/to.scale,lift=8*p[4];
+ p[0]=to.x+(p[0]-from.x)*ratio;
+ p[1]=to.y+(p[1]-from.y-lift)*ratio+lift;
+ if(v){
+  v[0]*=ratio;
+  v[1]=(v[1]-8*v[4])*ratio+8*v[4];
+ }
+ return p;
+}
 table.onpointerdown=e=>{
  if(e.button!==0||rolling)return;
  presence(e,true);
  const el=e.target.closest('[data-die]'),i=el?Number(el.dataset.die):-1;
- if(i<0||[...active.values()].some(a=>a.i===i)||roomState?.locks[i]||roomState?.pending.has(i)||roomState?.closed)return;
- cancelAnimationFrame(viewFrame);viewFrame=0;
+ if(i<0||isLocal(i)||roomState?.locks[i]||roomState?.pending.has(i)||roomState?.closed)return;
+ if(viewFrame){stopView();viewTarget=currentView()}
  const d=dice[i],p=el._render??[d.x,d.y,0,0,0];
- const a={i,x:e.clientX,y:e.clientY,ox:p[0],oy:p[1],homeX:d.x,homeY:d.y,rx:0,ry:0,view:[scale,originX,originY],target:null,
+ const a={i,x:e.clientX-boardLeft,y:e.clientY-boardTop,ox:p[0],oy:p[1],homeX:d.x,homeY:d.y,rx:0,ry:0,view:currentView(),
   pose:[...p],v:[0,0,0,0,0],lean:i%2?1:-1,started:false};
  clearShare();autoRun++;active.set(e.pointerId,a);table.setPointerCapture(e.pointerId);
  if(roomState){a.lease=newLease();a.claim=act({op:'grab',i,lease:a.lease,round:roomState.round}).then(ok=>{if(ok&&active.get(e.pointerId)===a)pokeRoom();return ok})}
@@ -470,12 +553,12 @@ table.onpointerdown=e=>{
 table.onpointermove=e=>{
  presence(e,true);
  const a=active.get(e.pointerId);if(!a||a.dropping)return;
- const [grabScale,grabX,grabY]=a.view;
- const dx=(e.clientX-a.x)/grabScale,dy=(e.clientY-a.y)/grabScale;
- if(!a.started&&Math.hypot(dx,dy)<2)return;
+ const px=e.clientX-boardLeft,py=e.clientY-boardTop;
+ if(!a.started&&Math.hypot(px-a.x,py-a.y)<2*a.view.scale)return;
  const el=elements[a.i];
- if(roomState)el.style.setProperty('--holder',playerColor(roomState.id));
+ if(roomState)a.cursor=lastCursor;
  if(!a.started){
+  if(roomState)el.style.setProperty('--holder',playerColor(roomState.id));
   a.started=true;
   const moving=motions.get(el);if(moving)a.v=[...moving.v];
   if(el._render)a.pose=[...el._render];
@@ -484,15 +567,29 @@ table.onpointermove=e=>{
   el.classList.remove('landing','remote-moving');el.classList.add('moving');
   table.classList.add('is-dragging');dice[a.i].z=++serial;el.style.zIndex=serial;pokeRoom();
  }
- const target=dropCell(a.i,
-  dragAxis(a.ox,e.clientX-a.x,e.clientX-boardLeft,boardW,grabScale,grabX),
-  dragAxis(a.oy,e.clientY-a.y,e.clientY-boardTop,boardH,grabScale,grabY));
- if(target[0]!==a.target?.[0]||target[1]!==a.target?.[1]){
-  a.target=target;layout(true);
+ const board=boardForDrop(),[left,right,top,bottom]=bounds(board,a.i);
+ const live=currentView();
+ // Reveal the intended square immediately. Don't wait for a dwell or a drop.
+ if(active.size===1){
+  const [x,y]=dragPoint(a,px,py,boardW,boardH,live);
+  const tx=cap(Math.round(x/cell),left,right)*cell,ty=cap(Math.round(y/cell),top,bottom)*cell;
+  const v=viewTarget;
+  if((Math.abs(tx-v.x)+dieSize/2)*v.scale>boardW/2+.01||
+     (Math.abs(ty-v.y)+dieSize/2)*v.scale>boardH/2+.01){
+   const preview=board.map(d=>d.id===a.i?{x:tx,y:ty}:d);
+   setView(boardView(preview,boardW,boardH,v),true,{drag:a});
+  }
  }
- const [left,right,top,bottom]=bounds(boardForDrop(),a.i);
- a.rx=cap(a.ox+dx,left*cell,right*cell)-a.ox;
- a.ry=cap(a.oy+dy,top*cell,bottom*cell)-a.oy;
+ // The grid chooses a square, but the spring follows the continuous touch.
+ // Limit its destination before easing so the tile coasts to the edge.
+ const goal=viewDrag===a||reduced.matches?viewTarget:live;
+ const inset=(dieSize/2+(reduced.matches?0:16))*goal.scale;
+ const dx=(a.ox-a.view.x)*a.view.scale+px-a.x;
+ const dy=(a.oy-a.view.y)*a.view.scale+py-a.y;
+ const tx=goal.x+cap(dx,inset-boardW/2,boardW/2-inset)/goal.scale;
+ const ty=goal.y+cap(dy,inset-boardH/2,boardH/2-inset)/goal.scale;
+ a.rx=cap(tx,left*cell,right*cell)-a.ox;
+ a.ry=cap(ty,top*cell,bottom*cell)-a.oy;
  if(!a.frame){a.lastFrame=performance.now();const tick=(now)=>{
   if(active.get(e.pointerId)!==a||a.dropping)return;
   const tx=a.ox+a.rx,ty=a.oy+a.ry;
@@ -511,41 +608,47 @@ async function release(e){
  if(e.pointerType==='touch')presence(e,false);
  const a=active.get(e.pointerId);if(!a||a.dropping)return;
  const d=dice[a.i],el=elements[a.i],cancelled=e.type!=='pointerup',room=roomState;
+ // Use the release point immediately, even when the spring is still catching up.
+ const target=a.started&&!cancelled?
+  dragPoint(a,e.clientX-boardLeft,e.clientY-boardTop,boardW,boardH,{scale,x:originX,y:originY}).map(v=>Math.round(v/cell)):null;
  cancelAnimationFrame(a.frame);
  el.classList.remove('moving');a.dropping=true;
  if(![...active.values()].some(other=>other.started&&!other.dropping))table.classList.remove('is-dragging');
  const velocity=cancelled?null:a.v.map((v,k)=>cap(v,k<2?-850:-90,k<2?850:90));
  if(room){
-  const [x,y]=dropCell(a.i,...(a.target??[a.homeX/cell,a.homeY/cell]));
+  const [x,y]=dropCell(a.i,...(target??[a.homeX/cell,a.homeY/cell]));
   if(a.started)landDie(a.i,cancelled?[a.homeX,a.homeY]:(closest(room.board,a.i,x,y)??[a.homeX,a.homeY]),velocity,true);
+  // Pointer IDs (especially the mouse) can be reused before the server
+  // acknowledges this drop. Keep the die reserved under its own gesture.
+  active.delete(e.pointerId);active.set(a,a);
   let uncertain=false;
   const drop={op:'drop',i:a.i,lease:a.lease,x,y};
-  if(await a.claim&&active.get(e.pointerId)===a){
+  if(await a.claim&&active.has(a)){
    if(a.started&&!cancelled)uncertain=await act(drop,true)==='unknown';
    else await act({op:'release',i:a.i,lease:a.lease});
   }
-  if(roomState!==room||active.get(e.pointerId)!==a)return;
-  active.delete(e.pointerId);
+  if(roomState!==room||!active.has(a))return;
+  active.delete(a);
   if(uncertain&&!room.closed){
    room.pending.set(a.i,{drop,retried:false});
    pokeRoom();return;
   }
   Object.assign(d,room.board[a.i]);
+  el.setAttribute('aria-label',describeDie(a.i));
   if(!active.size)layout(true);
   if(a.started)landDie(a.i,[d.x,d.y]);else draw(a.i);
  }else{
   active.delete(e.pointerId);
   if(a.started){
    if(cancelled){landDie(a.i,[a.homeX,a.homeY]);layout(true)}
-   else if(a.target)localDrop(a.i,...a.target,velocity);
-  }
+   else localDrop(a.i,...target,velocity);
+  }else layout(true);
   autoCheckSolo();
  }
 }
 table.onpointerup=e=>{release(e);if(e.pointerType!=='touch')presence(e,true)};
 table.onpointercancel=release;table.onlostpointercapture=release;table.onpointerleave=e=>presence(e,false);
 $('roll').onclick=()=>{if(rolling||active.size)return;if(roomState){act({op:'roll',round:roomState.round,board:spread(roll())}).catch(()=>{});return}animateRoll(copy())};
-$('center').onclick=()=>{if(!rolling&&!active.size)center()};
 let confettiFrame=0;
 function cornerConfetti(w,h,colors,r=Math.random){
  const count=w<470?80:120;
@@ -720,9 +823,15 @@ function storeClock(){if(!roomState)persistClock(clockStart,clockEnd,[...soloWin
 function persistClock(start,end,wins){try{localStorage.setItem(key+'-clock',JSON.stringify({start,end,wins,gameId}))}catch{}}
 function paintClock(){
  const el=$('clock'),end=clockEnd;
- el.hidden=!clockOn;el.classList.toggle('solved',end!==null);
- el.textContent=timeLabel(Math.max(0,(end??Date.now())-clockStart));
- $('clock-toggle').setAttribute('aria-pressed',String(clockOn));
+ if(el.hidden===clockOn)el.hidden=!clockOn;
+ el.classList.toggle('solved',end!==null);
+ const label=timeLabel(Math.max(0,(end??Date.now())-clockStart));
+ if(el.textContent!==label)el.textContent=label;
+ const toggle=$('clock-toggle');
+ if(toggle.getAttribute('aria-pressed')!==String(clockOn)){
+  toggle.title=clockOn?'Hide Timer':'Show Timer';
+  toggle.setAttribute('aria-pressed',String(clockOn));
+ }
 }
 function resetClock(at){
  clearShare();autoRun++;
@@ -732,7 +841,7 @@ function resetClock(at){
 }
 function finishClock(at){if(clockEnd===null){clockEnd=at;storeClock();paintClock()}}
 $('clock-toggle').onclick=()=>{clockOn=!clockOn;try{localStorage.setItem('qless-clock-on',clockOn?'on':'off')}catch{}paintClock()};
-setInterval(()=>{if(clockOn&&clockEnd===null)paintClock()},250);
+setInterval(()=>{if(clockOn&&clockEnd===null&&!document.hidden)paintClock()},250);
 const roomId=()=>new URL(location.href).searchParams.get('room');
 const playerName=$('player-name');
 try{playerName.value=localStorage.getItem('qless-name')||''}catch{}
@@ -835,10 +944,14 @@ function presence(e,visible){
  lastCursor=point;
 }
 function cursorPayload(){
- if(!lastCursor){if(cursorKey){cursorSeq++;cursorKey=''}return null;}
+ // A room broadcasts one pointer per player. Keep the cursor and pose
+ // from the same finger even if another finger moves or lifts.
  const a=[...active.values()].find(a=>a.started&&!a.dropping);
- const p=a?.pose;
- const packet={...lastCursor,grab:!!a,...(p?{pose:{i:a.i,x:p[0]/cell,y:p[1]/cell,tilt:p[2],pitch:p[3],lift:p[4]}}:{})};
+ const point=a?.cursor??lastCursor;
+ if(!point){if(cursorKey){cursorSeq++;cursorKey=''}return null;}
+ // Send coordinates on the shared grid, independent of this player's pan.
+ const p=a&&viewDrag===a?rebasePose([...a.pose],viewTarget,currentView()):a?.pose;
+ const packet={...point,grab:!!a,...(p?{pose:{i:a.i,x:p[0]/cell,y:p[1]/cell,tilt:p[2],pitch:p[3],lift:p[4]}}:{})};
  const key=JSON.stringify(packet);
  if(key!==cursorKey){cursorSeq++;cursorStamp=performance.now();cursorKey=key}
  return {...packet,seq:cursorSeq,time:cursorStamp};
@@ -878,6 +991,10 @@ function sampleTrack(track,t,key){
   return smoothAxis({t:a.t,v},{t:b.t,v:q[k]},Array.isArray(l)&&l.length===p.length&&(key!=='pose'||l[0]===p[0])?{t:left.t,v:l[k]}:null,Array.isArray(r)&&r.length===p.length&&(key!=='pose'||r[0]===p[0])?{t:right.t,v:r[k]}:null,u);
  });
 }
+function canRenderCarry(holder,id,prior,buffered){
+ // Play through the tail of a drop only until another player takes over.
+ return holder===id||(!holder&&prior===id&&buffered);
+}
 function stepRemotePose(from,velocity,target,dt,reducedMotion){
  const nextV=[0,0,0,0,0];
  if(reducedMotion)return [target,nextV,false];
@@ -889,6 +1006,10 @@ function stepRemotePose(from,velocity,target,dt,reducedMotion){
 }
 let networkFrame=0,lastNetworkFrame=0;
 function requestNetworkDraw(){if(!networkFrame){lastNetworkFrame=performance.now();networkFrame=requestAnimationFrame(drawNetwork)}}
+function isLocal(i){
+ for(const drag of active.values())if(drag.i===i)return true;
+ return false;
+}
 function drawNetwork(now){
  networkFrame=0;
  if(!roomState)return;
@@ -907,23 +1028,34 @@ function drawNetwork(now){
    [x,el._vx]=spring(prevX,el._vx??0,targetX,dt,24);
    [y,el._vy]=spring(prevY,el._vy??0,targetY,dt,24);
   }
-  const dx=x-prevX,dy=y-prevY;
+  // Use 60 Hz equivalent displacement so the same gesture has the same
+  // lean and name visibility on different refresh rates.
+  const dx=(x-prevX)/(60*dt),dy=(y-prevY)/(60*dt);
   if(Math.hypot(dx,dy)>.45)cursorActivity(el);
+  // Start the name on the outside of the board. Keep it there for the
+  // gesture unless the pointer gets close to the opposite edge.
+  if(el._x==null){el._above=y<boardH/2;el.style.visibility='visible'}
+  if(y<65)el._above=false;
+  if(y>boardH-56)el._above=true;
   el._x=x;el._y=y;
   const targetTilt=reduced.matches?0:cap(dx*1.4+dy*.5,-10,10)-grab*4;
   el._tilt=(el._tilt??0)+(targetTilt-(el._tilt??0))*frameGain(.28,dt*1000);
-  el.style.transform='translate3d('+x+'px,'+y+'px,0) rotate('+el._tilt+'deg)';
+  // Rotate around the arrow tip, independent of the player's name.
+  el.style.transform='translate3d('+(x-6)+'px,'+(y-5)+'px,0)';
+  el.firstElementChild.style.transform='rotate('+el._tilt+'deg)';
+  const label=el.lastElementChild;
+  label.style.transform='translate(min(0px, '+(boardW-x-30)+'px - 100%), '+(el._above?'-64px':'16px')+')';
   pending||=t<newest.t||Math.abs(el._tilt-targetTilt)>.16||Math.hypot(targetX-x,targetY-y)>.2;
   const q=sampleTrack(track,t,'pose');
   if(!q||!roomState||rolling)continue;
   const [i,px,py,tilt,pitch,lift]=q;
-  if((roomState.locks[i]!==id&&(!carries.has(i)||t>=newest.t))||[...active.values()].some(a=>a.i===i))continue;
+  if(!canRenderCarry(roomState.locks[i],id,carries.get(i),t<newest.t)||isLocal(i))continue;
   const tile=elements[i];if(!tile)continue;
   seenCarries.add(i);
   const prior=carries.get(i);
   const target=[px*cell,py*cell,tilt,pitch,lift],d=dice[i];
   if(prior!==id){
-   tile._netV=[...(motions.get(tile)?.v??tile._netV??[0,0,0,0,0])];
+   tile._netV=motions.get(tile)?.v;
    stopMotion(tile);tile.classList.remove('landing');tile.style.setProperty('--holder',playerColor(id));
    tile.classList.add('remote-moving');tile.style.zIndex=16000+i;
   }
@@ -932,12 +1064,12 @@ function drawNetwork(now){
  }
  for(const [i] of carries)if(!seenCarries.has(i)){
   carries.delete(i);const tile=elements[i];if(!tile||!tile.classList.contains('remote-moving'))continue;
-  if(rolling||[...active.values()].some(a=>a.i===i)){clearCarry(i);continue}
+  if(rolling||isLocal(i)){clearCarry(i);continue}
   const velocity=tile._netV;stopMotion(tile);
   tile.classList.remove('remote-moving');
   landDie(i,[dice[i].x,dice[i].y],velocity);
  }
- if(pending)requestNetworkDraw();
+ if(pending)networkFrame=requestAnimationFrame(drawNetwork);
 }
 function renderPeers(peers){
  const seen=new Set(),now=performance.now();
@@ -946,7 +1078,7 @@ function renderPeers(peers){
   seen.add(p.id);
   let el=peerEls.get(p.id);
   if(!el){
-   el=document.createElement('div');cursorArt(el,true);el.setAttribute('aria-hidden','true');
+   el=document.createElement('div');cursorArt(el);el.style.visibility='hidden';el.setAttribute('aria-hidden','true');
    el.style.setProperty('--tint',playerColor(p.id));table.append(el);peerEls.set(p.id,el);
    el._track=[];el._delay=125;el._interval=105;el._jitter=12;
   }
@@ -976,9 +1108,15 @@ function renderPeers(peers){
   if(el._track.length>7)el._track.shift();
   requestNetworkDraw();
  }
- for(const [id,el] of peerEls)if(!seen.has(id)){clearTimeout(el._idleTimer);el.remove();peerEls.delete(id);requestNetworkDraw()}
- // A lock can release without a new cursor packet.
- if(carries.size)requestNetworkDraw();
+ for(const [id,el] of peerEls)if(!seen.has(id)){
+  clearTimeout(el._idleTimer);peerEls.delete(id);requestNetworkDraw();
+  // Let the die start landing immediately while the touch pointer fades.
+  if(!roomState||reduced.matches)el.remove();
+  else{
+   const fade=el.animate([{opacity:1},{opacity:0}],{duration:110,fill:'forwards'});
+   fade.onfinish=fade.oncancel=()=>el.remove();
+  }
+ }
 }
 function roomUI(){
  setNativeCursor();
@@ -1015,7 +1153,7 @@ function applyRoom(r,seq=0){
  if(!s||r.v<s.v)return;
  const changed=s.v!==r.v;
  gameId=r.gameId??gameId;
- const rerolled=r.round!==s.round, old=copy();
+ const rerolled=r.round!==s.round,old=rerolled?copy():null;
  const wins=r.wins??[],freshWin=wins.length>0&&(rerolled||wins.length>s.wins.length);
  const geometry=r.board.some((d,i)=>d.x!==s.board[i]?.x||d.y!==s.board[i]?.y);
  Object.assign(s,{v:r.v,round:r.round,locks:r.locks,board:r.board,solvedAt:r.solvedAt,startedAt:r.startedAt,wins});
@@ -1031,18 +1169,20 @@ function applyRoom(r,seq=0){
   dice.forEach((d,i)=>{
    if(local.has(i))return;
    const tile=elements[i],next=r.board[i],moved=d.x!==next.x||d.y!==next.y,changedFace=d.letter!==next.letter;
-   const start=tile._render??[d.x,d.y,0,0,0],pending=s.pending.get(i);
+   const pending=s.pending.get(i);
    if(pending){
     if(r.locks[i]===s.id){
      // A snapshot, not a timeout, decides whether the predicted placement was accepted.
      if(!pending.retried){pending.retried=true;void act(pending.drop,true)}
      return;
     }
-    s.pending.delete(i);Object.assign(d,next);landDie(i,[d.x,d.y]);return;
+    s.pending.delete(i);Object.assign(d,next);tile.setAttribute('aria-label',describeDie(i));landDie(i,[d.x,d.y]);return;
    }
    if(moved||changedFace){
+    const start=tile._render??[d.x,d.y,0,0,0];
     Object.assign(d,next);
-    if(changedFace){tile.firstChild.textContent=d.letter;tile.setAttribute('aria-label',d.letter+' die')}
+    if(changedFace)tile.firstChild.textContent=d.letter;
+    tile.setAttribute('aria-label',describeDie(i));
     if(!carries.has(i)&&!r.locks[i]){
      tile._render=start;
      landDie(i,[d.x,d.y]);
@@ -1053,13 +1193,17 @@ function applyRoom(r,seq=0){
   });
   if(geometry&&!active.size)layout(true);
  }
- elements.forEach((el,i)=>{
+ if(changed)elements.forEach((el,i)=>{
   const holder=r.locks[i];
   el.classList.toggle('held',!!holder);
   if(holder)el.style.setProperty('--holder',playerColor(holder));
  });
- if(seq>=(s.presenceSeq??0)){s.presenceSeq=seq;paintRoomCount(r.peers);}
- renderPeers(r.peers);
+ // Presence can change without a new board version. Ignore late polls
+ // that would hide or resurrect a pointer, while still honoring new locks.
+ if(seq>=(s.presenceSeq??0)){
+  s.presenceSeq=seq;paintRoomCount(r.peers);renderPeers(r.peers);
+ }
+ if(changed&&carries.size)requestNetworkDraw();
  if(r.solvedAt){if(freshWin)showVictory(r.solvedAt);else finishClock(r.solvedAt);}
  if(changed){
   clearShare();
@@ -1085,7 +1229,7 @@ function clearDrags(){
  active.clear();table.classList.remove('is-dragging');
  for(const [id,drag] of pointers){
   cancelAnimationFrame(drag.frame);
-  if(table.hasPointerCapture(id))table.releasePointerCapture(id);
+  if(!drag.dropping&&table.hasPointerCapture(id))table.releasePointerCapture(id);
  }
  return true;
 }
