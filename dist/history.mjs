@@ -97,13 +97,23 @@ function wordLabel(words){
   .map(w=>w[0]+w.slice(1).toLowerCase()).join(' · ');
 }
 
-export function setupHistory(archive,clockVisible,durable){
+export function setupHistory(archive,clockVisible,durable,challenges){
  const get=id=>document.getElementById(id);
  const dialog=get('history-dialog'),list=get('history-list'),detail=get('history-detail');
  const back=get('history-back'),title=get('history-title'),more=get('history-more');
  const status=get('history-status'),retry=get('history-retry'),rows=get('history-rows');
  let request=0,offset=0,selected,scroll=0,lastDay;
  const seen=new Set();
+ const games=get('history-games'),recent=get('history-challenges');
+ function selectTab(isRecent){
+  games.setAttribute('aria-pressed',String(!isRecent));
+  recent.setAttribute('aria-pressed',String(isRecent));
+  get('history-saved').hidden=isRecent;
+  get('challenge-recent').hidden=!isRecent;
+  dialog.scrollTop=0;
+ }
+ games.onclick=()=>fitPanel(dialog,()=>selectTab(false));
+ recent.onclick=()=>fitPanel(dialog,()=>selectTab(true));
  const glyph=id=>get(id).querySelector('svg').cloneNode(true);
  function addTime(el,ms){
   if(!clockVisible()||ms==null)return;
@@ -152,7 +162,10 @@ export function setupHistory(archive,clockVisible,durable){
     (target.disabled?(moveFocus===1?prev:next):target).focus({preventScroll:true});
    }
   }
-  controls.append(share);
+  const challenge=node('button','panel-action invite','Challenge');
+  challenge.prepend(glyph('result-challenge'));
+  challenge.onclick=()=>challenges.invite({...solution,clockOn:clockVisible()});
+  controls.append(challenge,share);
   if(!moveFocus){dialog.scrollTop=0;back.focus({preventScroll:true})}
  }
  function row(game){
@@ -232,12 +245,14 @@ export function setupHistory(archive,clockVisible,durable){
  if(!durable)get('history-device').textContent='Storage unavailable. History lasts until this tab closes.';
  get('history-open').onclick=()=>{
   if(dialog.open)return;
-  showList();
+  showList();selectTab(false);
   rows.replaceChildren();status.textContent='';
   more.hidden=retry.hidden=true;
   dialog.setAttribute('data-waiting','');
   dialog.showModal();dialog.scrollTop=0;
   load(true);
+  // Populate both tabs once per visit. Switching back keeps the existing rows.
+  challenges.recent(get('challenge-recent'));
  };
  more.onclick=()=>load(false);
  retry.onclick=()=>load(true);

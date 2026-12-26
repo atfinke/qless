@@ -30,7 +30,7 @@ body:has(#rooms[open]) #mode-solo{background:transparent;color:#c6d2c9}
 .brand-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--mint);color:var(--ink);font-weight:850;transform:rotate(-8deg);box-shadow:0 2px 0 #8cae4a}
 .header-meta{grid-column:3;justify-self:end;display:flex;align-items:center;justify-content:flex-end;gap:9px;white-space:nowrap}
 #room-count{display:inline-flex;align-items:center;gap:4px;color:#d8e4d9;font-size:.875rem;font-weight:720;font-variant-numeric:tabular-nums;line-height:1}
-#room-count svg{width:15px;height:15px;fill:currentColor;flex:none}
+:is(#room-count,#challenge-count) svg{width:15px;height:15px;fill:currentColor;flex:none}
 #clock{padding:5px 9px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:700;line-height:1.2;pointer-events:none}
 #clock.solved{background:var(--mint);color:var(--ink);border-color:var(--mint)}
 #clock-toggle[aria-pressed="true"]{color:var(--mint)}
@@ -42,8 +42,8 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
  .header-meta{gap:6px}#room-count{gap:3px}#clock{padding-inline:5px;font-size:.875rem}
 }
 /* Extend the touch targets without adding height to the switch. */
-.play-mode button{position:relative}
-.play-mode button::before::before{content:"";position:absolute;inset:-5px 0}
+.play-mode button,.history-switch button{position:relative}
+.play-mode button::before,.history-switch button::before{content:"";position:absolute;inset:-5px 0}
 @container (max-width:22rem){
  .play-mode button{padding-inline:7px;min-width:44px}
  .play-mode button:last-child{min-width:68px}
@@ -190,22 +190,129 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 #review[data-review-state=solved] a{font-style:normal;text-decoration:none}
 #review[data-review-state=solved] a:is(:hover,:focus-visible){text-decoration:underline}
 #review[data-review-state=solved] #definition-credit{font-size:.75rem;margin-top:15px;color:#a8bdb0}
-#result-actions{display:grid;container-type:inline-size;grid-template-columns:minmax(0,1fr);gap:4px 10px;padding:14px var(--edge) 7px}
+#result-actions{display:grid;container-type:inline-size;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:14px var(--edge) 7px}
 #result-actions button{padding-inline:5px;white-space:normal;overflow-wrap:anywhere}
 #result-actions .icon{flex:none;width:18px;height:18px}
+#result-challenge,.game-controls .invite{border:1px solid #60766b}
 #keep-playing{grid-column:1/-1;color:#d8e4da}
 @container (max-width:17.5rem){#result-actions .icon{display:none}}
 @container (max-width:12.5rem){#result-actions button{grid-column:1/-1}}
-#name-wrap{display:flex;align-items:center;gap:12px;font-size:.95rem;font-weight:620;white-space:nowrap}
-.room-fields{container-type:inline-size}
+#challenge-exit{grid-column:2;pointer-events:auto;color:#d8e3da;gap:2px;padding-inline:8px 12px;font-size:min(.875rem,6.25cqi)}
+#challenge-exit .icon{width:16px;height:16px;stroke-width:2.2}
+#challenge-title{outline:none}
+#challenge-back{margin-left:-11px;color:var(--mint)}
+#challenge-body,.invite-options{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+#challenge-body>p{font-size:.97rem;text-wrap:pretty}
+#challenge-body .challenge-message{font-size:.85rem;text-align:center;color:var(--muted);margin-top:-5px}
+.challenge-message:empty,.recent-status:empty{display:none}
+#challenge-body .invite-options{gap:5px}
+.time-option{display:flex;align-items:center;gap:9px;min-height:46px;font-size:.95rem;font-weight:620;cursor:pointer}
+.time-option input{flex:none}
+.challenge-host{display:flex;align-items:center;gap:9px;font-size:.92rem}
+.challenge-host strong{font-size:1.1rem;overflow-wrap:anywhere}
+.challenge-host span{color:var(--muted);font-size:.85rem}
+.challenge-host time,.player-caption .game-time{margin-left:auto;color:var(--mint);font-weight:690;font-size:1rem;font-variant-numeric:tabular-nums}
+.challenge-actions{display:flex;flex-wrap:wrap;gap:10px}
+.challenge-actions button{flex:1;padding-inline:8px;white-space:normal}
+.challenge-actions button:disabled{opacity:.86}
+#name-wrap,.challenge-name{display:flex;align-items:center;gap:12px;font-size:.95rem;font-weight:620;white-space:nowrap}
+.room-fields,.invite-options{container-type:inline-size}
 @container (max-width:15rem){
- #name-wrap{flex-direction:column;gap:7px;align-items:stretch}
- #rooms #name-wrap span{flex:none;width:100%}
+ #name-wrap,.challenge-name{flex-direction:column;gap:7px;align-items:stretch}
+ #rooms #name-wrap span,#challenge-body .challenge-name input{flex:none;width:100%}
 }
-#history-status{padding:0 6px;text-wrap:balance}
-#history-status:not(:empty){padding-top:26px}
-#history-status svg{display:block;margin:0 auto 12px;color:var(--mint);width:31px;height:31px;stroke-width:1.5}
+#challenge-body .challenge-name input{flex:1;min-width:0;font-weight:500}
+.player-caption .unread-mark{width:7px;height:7px;border-radius:50%;background:var(--mint)}
+@media(prefers-reduced-motion:no-preference){.unread-mark{transition:opacity .2s ease}}
+.player-caption .unread-mark.read{opacity:0}
+#challenge-body .challenge-actions:has(.main-action) button:not(.main-action){border:1px solid #60766b;color:inherit}
+#challenge-body #challenge-results{margin:-10px 0 -6px;color:#d8e4da}
+#challenge-body input::placeholder{color:var(--muted)}
+#challenge-count{display:inline-flex;gap:4px;align-items:center;font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:6px}
+#challenge-dialog .panel-head{z-index:3}
+#challenge-dialog .panel-head h2{min-width:0;text-wrap:balance}
+#challenge-dialog[data-view=detail] .panel-head h2{font-size:1.25rem}
+#challenge-dialog[data-view=detail] .panel-head:has(.long-name){display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:3px}
+#challenge-dialog[data-view=detail] h2.long-name{font-size:1.08rem;hyphens:none;text-wrap:pretty}
+#challenge-dialog[data-view=detail] .long-name~.game-time{grid-column:2;margin:0;font-size:.92rem}
+#challenge-dialog #challenge-new{margin-left:auto;padding-inline:6px;gap:3px;font-size:.9rem;color:var(--mint);font-variant-numeric:tabular-nums}
+#challenge-new .icon{width:15px;height:15px}
+#challenge-new.above .icon{transform:rotate(180deg)}
+#challenge-new:not([hidden])+#challenge-done{margin-left:0}
+#challenge-count:has(+#challenge-new:not([hidden])){display:none}
+#challenge-done{margin-left:auto}
+#challenge-dialog[data-view=detail] .panel-head{padding-right:var(--edge)}
+#challenge-dialog[data-view=detail] .game-time{margin-left:auto;color:var(--mint);font-size:1.02rem}
+#challenge-dialog[data-view=boards] #challenge-title{min-width:0;flex:0 1 auto}
+#challenge-title:focus{outline:none}
+#challenge-count:empty{display:none}
+#challenge-dialog[data-view=boards] .panel-head{min-height:62px}
+#challenge-dialog:is([data-view=boards],[data-view=detail]) h2{font-size:1.4rem}
+.comparison{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.player-board{min-width:0;overflow:clip;overflow-clip-margin:4px}
+.player-caption{position:sticky;top:var(--head,62px);z-index:1;display:flex;align-items:center;gap:8px;min-height:34px;padding:2px 0 9px;background:var(--panel)}
+.player-caption .unread-mark,.game-time{flex:none}
+.player-caption strong{min-width:0;font-size:1.08rem;line-height:1.2;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-caption .submitted-label{white-space:normal;font-size:1rem;text-wrap:balance}
+.compare-board{position:relative;display:block;cursor:zoom-in;background:none;color:var(--muted);border:none;padding:0;width:100%;border-radius:13px}
+.compare-board .game-board{height:clamp(132px,27dvh,224px);object-fit:contain}
+.compare-board .icon{position:absolute;bottom:10px;right:10px;width:16px;height:16px;opacity:.77}
+.compare-board:active .game-board{opacity:.84}
+.board-words[aria-busy] li{min-height:3.8rem}
+.detail-board{position:sticky;top:var(--head,68px);z-index:2;background:var(--panel)}
+.detail-board .game-board{max-height:min(36dvh,calc(100dvh - var(--head,68px) - 160px));object-fit:contain}
+.board-words{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:13px}
+.board-words li{position:relative;isolation:isolate;min-height:44px;overflow-wrap:anywhere}
+.board-words .detail-word::after{content:"";position:absolute;inset:0}
+.board-words .detail-word:focus-visible{outline:none}
+.board-words .detail-word:focus-visible::after{outline:2px solid var(--mint);outline-offset:3px;border-radius:5px}
+.board-words .detail-word{font-size:1.05rem;font-weight:710;letter-spacing:-.015em;border:0;padding:9px 4px;margin:-9px 2px -9px -4px;background:none;cursor:pointer}
+.board-words .detail-word[aria-pressed=true]{color:var(--mint)}
+.board-details a{color:inherit;text-underline-offset:3px;text-decoration-color:#72897e}
+.board-words a{position:relative;z-index:1;padding-block:4px;font-size:.82rem;color:#aec4b6}
+.board-words p{margin-top:2px;line-height:1.4;font-size:.9rem;color:#c9d7ce}
+.board-details>p{font-size:.76rem;margin-top:15px;color:#a8bdb0}
+@media(min-width:680px),(orientation:landscape) and (min-width:540px){
+ #challenge-dialog[data-view=boards]:has(.player-board:nth-child(2)){width:min(810px,calc(100% - 32px))}
+ .comparison:has(.player-board:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:22px 18px}
+ #challenge-dialog[data-view=boards] .comparison .game-board{height:clamp(119px,calc(100dvh - 160px),259px)}
+}
+@media(max-width:360px){
+ #challenge-dialog .panel-head{gap:0}
+ #challenge-dialog[data-view=boards] h2{font-size:1.23rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ .compare-board .game-board{transition:opacity .15s}
+}
+.history-switch{display:flex;position:sticky;top:var(--head,68px);z-index:2;padding:4px;gap:4px;background:var(--panel);margin-top:8px;box-shadow:0 -9px 0 var(--panel),0 5px 0 var(--panel)}
+.history-switch button{flex:1;background:none;color:#c6d2c9;border:0;border-radius:9px;font-size:.9rem;font-weight:670;min-height:36px;cursor:pointer}
+#history-challenges{position:relative}
+#history-challenges[data-unread]::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--mint)}
+#history-challenges[data-unread][aria-pressed=true]::after{background:#46752c}
+@media(max-width:360px){.history-switch button{padding-inline:2px;font-size:.83rem}}
+.history-switch [aria-pressed=true]{color:var(--ink);background:#f4f2e4}
+#challenge-recent .recent-row .game-meta{display:grid}
+#challenge-recent .recent-row{display:flex;gap:8px;padding-block:14px}
+.recent-action{display:flex;align-items:center;color:var(--mint);font-weight:650;font-size:.91rem;gap:4px}
+.recent-action .icon{transform:rotate(180deg);width:16px}
+.new-boards{color:var(--mint);font-size:.83rem;margin-left:9px;white-space:nowrap}
+.recent-status,#history-status{padding:0 6px;text-wrap:balance}
+.recent-status:not(:empty),#history-status:not(:empty){padding-top:26px}
+.recent-status svg,#history-status svg{display:block;margin:0 auto 12px;color:var(--mint);width:31px;height:31px;stroke-width:1.5}
+#challenge-more{margin-top:12px;border:1px solid #50685b}
 #history-list{container-type:inline-size}
+@container (max-width:17rem){
+ .history-switch button{padding-inline:2px;font-size:.82rem;overflow-wrap:anywhere}
+ #history-challenges[data-unread]::after{top:3px;right:3px;width:6px;height:6px}
+ #challenge-recent .recent-row{flex-wrap:wrap}
+ .recent-action{font-size:.85rem}
+}
+@container (max-width:12.5rem){
+ .history-switch button{font-size:.78rem}
+ .history-switch button:first-child{flex:.7}
+}
+#challenge-recent .recent-row .game-meta strong{overflow-wrap:anywhere}
+.challenge-host span,.challenge-host time{flex:none}
 #review[data-review-state=solved] h2{min-width:0}
 #review-list p{hyphens:manual}
 #history-detail .game-controls button{white-space:normal}
@@ -213,12 +320,12 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 .game-controls{flex-wrap:wrap}
 .game-controls .solution-nav{flex-basis:100%}
 .game-controls button:not(.panel-icon){flex:1}
-#review.leaving,#share-solution.leaving{pointer-events:none}
+#review.leaving,:is(#share-solution,#challenge-dialog).leaving{pointer-events:none}
 
 @media(max-height:480px) and (min-width:540px){
  #review[data-review-state=solved][open]{width:min(700px,calc(100% - 24px));grid-template: auto minmax(0,1fr) auto / 1fr 1.3fr}
  #review[data-review-state=solved] :is(.panel-head,#result-actions){grid-column:1/-1}
- #result-actions{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px var(--edge)}
+ #result-actions{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px var(--edge)}
  #keep-playing{grid-column:auto}
  #result-board{margin-right:0;height:min(245px,100dvh - 175px)}
  #review[data-review-state=solved] #review-list{margin:0}
@@ -236,7 +343,7 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 #rooms .room-actions{display:flex;flex-wrap:wrap;gap:10px}
 #rooms .room-actions button{flex:1;white-space:normal}
 #rooms #leave-room:not(.main-action){border:1px solid #52695d}
-#rooms input:not([type=checkbox]){width:100%;min-width:0;min-height:46px;padding:9px 12px;border:1px solid #52695d;border-radius:11px;background:var(--desk);color:inherit;font-size:1rem}
+:is(#rooms,#challenge-body) input:not([type=checkbox]){width:100%;min-width:0;min-height:46px;padding:9px 12px;border:1px solid #52695d;border-radius:11px;background:var(--desk);color:inherit;font-size:1rem}
 #rooms input::placeholder{color:var(--muted)}
 #invite-fallback{display:grid;min-width:0;gap:7px;font-size:.9rem;font-weight:650}
 #name-wrap span{position:relative;flex:1;min-width:0}
@@ -244,7 +351,10 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 #rooms[data-shared] #player-name{padding-left:34px}
 #history-dialog:has(#history-list:not([hidden])) .panel-head{z-index:3}
 #history-list{text-align:center}
+.history-switch::before{content:"";position:absolute;inset:0;background:var(--desk);border-radius:12px;z-index:-1}
 #history-dialog[data-waiting]{opacity:0;pointer-events:none}
+/* Day heading and one row, shared by both tabs and their slow network states. */
+#history-saved,#challenge-recent{min-height:8.5rem}
 #history-device:empty{display:none}
 #review-list li[aria-busy]{min-height:4rem}
 /* Only the passing content fades. Sticky titles and controls stay opaque. */
@@ -252,10 +362,13 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
  content:"";display:block;position:sticky;bottom:0;z-index:2;pointer-events:none;
  height:32px;margin-top:-32px;background:linear-gradient(transparent calc(100% - var(--below,0px)),var(--panel))
 }
-.game-panel:not([data-review-state=solved]) .panel-head::after{
+.game-panel:not([data-review-state=solved],[data-view=boards],[data-view=detail]):not(:has(#history-list:not([hidden]))) .panel-head::after,
+.history-switch::after,.player-caption::after,.detail-board::after{
  content:"";position:absolute;pointer-events:none;inset:100% 0 auto;height:var(--above,0px);
  background:linear-gradient(var(--panel),transparent)
 }
+.history-switch::after{inset-inline:-10px;top:calc(100% + 4px)}
+.player-caption{--above:0px}
 .history-day{display:flex;align-items:center;gap:12px;font-size:.86rem;letter-spacing:.01em;color:var(--mint);margin:0;padding:19px 0 4px;font-weight:700}
 .history-day::after{content:"";height:1px;flex:1;background:var(--rule)}
 .game-row{position:relative;width:calc(100% + 16px);margin:0 -8px;display:flex;gap:13px;align-items:center;text-align:left;border:0;border-radius:12px;padding:10px 8px;color:inherit;background:none;cursor:pointer}
@@ -312,8 +425,8 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 }
 #history-done{margin-left:auto}
 /* Keep one backdrop during the handoff to the decoded PNG. */
-body:has(:is(#history-dialog,#review)[open]) #share-solution::backdrop{background:transparent}
-body:has(#share-solution[open]:not(.leaving)) :is(#history-dialog,#review)[open]{opacity:0;pointer-events:none}
+body:has(:is(#history-dialog,#review)[open]) :is(#share-solution,#challenge-dialog)::backdrop{background:transparent}
+body:has(:is(#share-solution,#challenge-dialog)[open]:not(.leaving)) :is(#history-dialog,#review)[open]{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
  /* Use the same curve in both directions to avoid a dark frame between panels. */
  #review,#history-dialog{transition:opacity .16s ease-in-out}
@@ -322,7 +435,7 @@ body:has(#share-solution[open]:not(.leaving)) :is(#history-dialog,#review)[open]
  :is(#history-dialog,#rooms,#review:not([data-review-state=solved]))[open]::backdrop{animation:backdrop-in .16s ease-out}
  @keyframes panel-in{from{opacity:0;translate:0 5px}}
  @keyframes backdrop-in{from{opacity:.65}}
- #share-solution[open]{animation:preview-in .16s ease-in-out both}
+ :is(#share-solution,#challenge-dialog)[open]{animation:preview-in .16s ease-in-out both}
  @keyframes preview-in{from{opacity:0}}
  main:after{content:"";position:fixed;inset:0;pointer-events:none;background:#041610;opacity:0;z-index:4;transition:opacity .3s ease}
  body.finishing main:after{opacity:.33}
@@ -347,14 +460,14 @@ body:has(#share-solution[open]:not(.leaving)) :is(#history-dialog,#review)[open]
 .share-options p:empty{display:none}
 .share-options p:not(:empty){padding-top:10px}
 @media(max-height:480px) and (min-width:540px){
- #share-solution{width:min(630px,calc(100% - 24px))}
+ :is(#share-solution,#challenge-dialog){width:min(630px,calc(100% - 24px))}
  #share-solution .panel-body{display:grid;grid-template-columns:1fr 1.35fr;align-items:center;gap:20px}
  #share-preview{width:min(100%,max(126px,100dvh - 116px))}
 }
 </style>
 </head><body><main>
 <div id="table" role="group" aria-label="Dice tabletop" aria-describedby="dice-help"><canvas id="grid" aria-hidden="true"></canvas></div><div id="room-health" hidden><span id="room-health-text" role="status"></span><button id="room-rejoin" type="button" hidden>Rejoin</button></div>
-<header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><div class="header-meta"><div id="room-count" role="status" aria-atomic="true" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="3.2"/><path d="M3.2 16.8v-.7a6.8 6.8 0 0 1 13.6 0v.7a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2Z"/></svg><span id="room-count-number" aria-hidden="true"></span><span id="room-count-label" class="sr-only"></span></div><div id="clock" role="timer" aria-label="Elapsed time"></div></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls">
+<header class="topbar"><div class="brand"><h1 aria-label="Q-Less"><span class="brand-mark">Q</span><span>less</span></h1></div><div class="play-mode" role="group" aria-label="Play Mode"><button id="mode-solo" type="button" aria-pressed="true">Solo</button><button id="mode-together" type="button" aria-pressed="false" aria-haspopup="dialog" aria-controls="rooms">Together</button></div><a id="challenge-exit" class="control" href="/" aria-label="Exit Challenge" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Exit Challenge</a><div class="header-meta"><div id="room-count" role="status" aria-atomic="true" hidden><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="3.2"/><path d="M3.2 16.8v-.7a6.8 6.8 0 0 1 13.6 0v.7a1.2 1.2 0 0 1-1.2 1.2H4.4a1.2 1.2 0 0 1-1.2-1.2Z"/></svg><span id="room-count-number" aria-hidden="true"></span><span id="room-count-label" class="sr-only"></span></div><div id="clock" role="timer" aria-label="Elapsed time"></div></div></header><div class="dock"><nav class="toolbar" aria-label="Dice controls">
 <button id="roll" class="control icon-only" type="button" title="Reroll all dice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01" stroke-width="2.4"/></svg><span class="label">Reroll</span></button>
 <button id="clock-toggle" class="control icon-only" type="button" title="Hide Timer" aria-label="Timer" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/></svg><span class="label">Show timer</span></button>
 <button id="check" class="control icon-only" type="button" title="Word Check" aria-label="Word Check" aria-haspopup="dialog"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.7c-2.6-2.4-5.5-2.9-9-1.6v13.2c3.5-1.3 6.4-.8 9 1.6 2.6-2.4 5.5-2.9 9-1.6V5.1c-3.5-1.3-6.4-.8-9 1.6Zm0 0v13.2"/><path d="M6.5 9.2c1.1-.1 2.1.2 3 .8m5 0c.9-.6 1.9-.9 3-.8"/></svg></button>
@@ -369,13 +482,30 @@ body:has(#share-solution[open]:not(.leaving)) :is(#history-dialog,#review)[open]
   <button class="panel-action panel-icon" id="history-done" aria-label="Close history" autofocus><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
  </header>
  <div class="panel-body" id="history-list">
+  <div class="history-switch" role="group" aria-label="History">
+   <button type="button" id="history-games" aria-pressed="true">Games</button>
+   <button type="button" id="history-challenges" aria-pressed="false">Challenges</button>
+  </div>
+  <div id="challenge-recent" hidden></div>
+  <div id="history-saved">
   <div id="history-rows"></div>
   <p id="history-status" role="status"></p>
   <button class="panel-action" id="history-retry" hidden>Try Again</button>
   <button class="panel-action" id="history-more" hidden>More Games</button>
   <p id="history-device"></p>
+  </div>
  </div>
  <div class="panel-body" id="history-detail" hidden></div>
+</dialog>
+<dialog class="game-panel" id="challenge-dialog" aria-labelledby="challenge-title">
+ <header class="panel-head">
+  <button type="button" id="challenge-back" class="panel-action panel-icon" aria-label="Back to comparison" hidden></button>
+  <h2 id="challenge-title" tabindex="-1">Challenge Friends</h2>
+  <span id="challenge-count"></span>
+  <button id="challenge-new" class="panel-action" type="button" hidden><span></span><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14m-6-6 6 6 6-6"/></svg></button>
+  <button class="panel-action panel-icon" id="challenge-done" aria-label="Close challenge"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+ </header>
+ <div class="panel-body" id="challenge-body"></div>
 </dialog>
 <dialog class="game-panel" id="review" aria-labelledby="review-title">
  <div class="result-frame" aria-hidden="true"></div>
@@ -391,6 +521,7 @@ body:has(#share-solution[open]:not(.leaving)) :is(#history-dialog,#review)[open]
   <p id="definition-credit" hidden>Wiktionary via <a href="https://dictionaryapi.dev/" target="_blank" rel="noreferrer">Free Dictionary API</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a></p>
  </div>
  <footer id="result-actions" hidden>
+  <button class="panel-action" id="result-challenge" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1c5-5 9 4 15-1v10c-6 5-10-4-15 1"/></svg><span>Challenge</span></button>
   <button class="panel-action main-action" id="result-share" type="button">Share Image</button>
   <button class="panel-action" id="keep-playing" type="button">Keep Playing</button>
  </footer>
@@ -419,7 +550,9 @@ for(const dialog of document.querySelectorAll('.game-panel'))watchEdges(dialog);
 import {wordsOnBoard,arrangementKey,validatedWins} from "./rules.mjs";
 import {definitionFor,createDefinitionPreloader,resultDefinition} from "./definitions.mjs";
 const $=id=>document.getElementById(id), table=$('table');
-const key='qless-tabletop-v5';
+import {createChallenges} from './challenge.mjs';
+const challengeCode=new URL(location.href).searchParams.get('challenge');
+const key='qless-tabletop-v5'+(challengeCode?'-challenge-'+challengeCode:'');
 import {boardImage,createArchive,deviceId,newId,setupHistory} from './history.mjs';
 import {drawGrid,openShare,timeLabel} from './share.mjs';
 let storage,device;
@@ -430,7 +563,8 @@ const archive=createArchive(storage,async body=>{
  if(!response.ok)throw Error('History unavailable');
  return response.json();
 });
-setupHistory(archive,()=>clockOn,!!storage);
+const challenges=createChallenges(headers,storage,()=>clockOn);
+setupHistory(archive,()=>clockOn,!!storage,challenges);
 window.addEventListener('online',archive.flush);
 void archive.flush();
 let gameId=newId();
@@ -881,7 +1015,7 @@ $('review').addEventListener('close',()=>{
  reviewRun++;$('check').removeAttribute('aria-busy');
  openingResult=null;
  $('result-actions').inert=resultBody.inert=false;
- $('result-share').onclick=null;
+ $('result-share').onclick=$('result-challenge').onclick=null;
  $('review').classList.remove('leaving','returning');
  stopConfetti();
 });
@@ -891,7 +1025,8 @@ function finishSolo(signature,at){
  const fresh=!soloWins.has(signature);
  if(fresh){
   const duration=clockEnd===null?Math.max(0,at-clockStart):null;
-  void archive.record(gameId,dice,at,duration);
+  if(challengeCode)void challenges.submit(challengeCode,dice,duration);
+  else void archive.record(gameId,dice,at,duration);
   soloWins.add(signature);finishClock(at,true);storeClock();
  }
  offerShare(dice,signature===soloWins.values().next().value&&clockEnd!==null?Math.max(0,clockEnd-clockStart):null,fresh);
@@ -941,6 +1076,8 @@ function showResult(solution,present){
  }
  const entries=solution.words.map(word=>appendWord(word,true,false));
  $('result-share').onclick=()=>openShare(solution);
+ $('result-challenge').querySelector('span').textContent=challengeCode?'Compare':'Challenge';
+ $('result-challenge').onclick=()=>challengeCode?challenges.compare(challengeCode,solution.board):challenges.invite(solution);
  reviewState('solved');
  $('review-title').focus({preventScroll:true});
 
@@ -956,7 +1093,7 @@ function showResult(solution,present){
    openingResult=null;
    $('result-actions').inert=resultBody.inert=false;
    settled();updateOverflow();
-   if(!$('review').classList.contains('leaving')&&!document.querySelector('#share-solution')&&!resultBody.scrollTop)celebrate();
+   if(!$('review').classList.contains('leaving')&&!document.querySelector('#share-solution,#challenge-dialog[open]')&&!resultBody.scrollTop)celebrate();
   });
 }
 function moveResult(leaving,present){
@@ -1128,7 +1265,7 @@ let staging=false,roomAttempt=0,retrySeat=null;
 let clockOn=true,clockStart=Date.now(),clockEnd=null,soloWins=new Set();
 try{
  clockOn=localStorage.getItem('qless-clock-on')!=='off';
- const saved=JSON.parse(localStorage.getItem(key+'-clock') ?? localStorage.getItem('qless-clock-solo'));
+ const saved=JSON.parse(localStorage.getItem(key+'-clock') ?? (challengeCode?null:localStorage.getItem('qless-clock-solo')));
  if(Number.isFinite(saved?.start)&&saved.start>0&&saved.start<=Date.now()){
   clockStart=saved.start;clockEnd=Number.isFinite(saved.end)?saved.end:null;
   if(/^[a-f0-9]{32}$/.test(saved.gameId))gameId=saved.gameId;
@@ -1729,6 +1866,20 @@ $('leave-room').onclick=()=>restoreSolo();
 layout();
 const validSavedDice=board=>board?.length===faces.length&&board.every((d,i)=>
  d?.id===i&&typeof d.letter==='string'&&d.letter.length===1&&faces[i].includes(d.letter)&&Number.isFinite(d.x)&&Number.isFinite(d.y));
+if(challengeCode){
+ document.querySelector('main').inert=true;
+ document.querySelector('.play-mode').hidden=$('roll').hidden=true;
+ $('clock').style.visibility='hidden';
+ challenges.land(challengeCode,({letters,startedAt})=>{
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(key))?.dice}catch{}
+  dice=validSavedDice(saved)&&saved.map(d=>d.letter).join('')===letters?saved:spread([...letters]);
+  $('challenge-exit').hidden=false;
+  document.querySelector('main').inert=false;
+  $('clock').style.visibility='';
+  mount();save();resetClock(startedAt);autoCheckSolo();
+ });
+}else{
 try{
  const current=JSON.parse(localStorage.getItem(key));
  if(validSavedDice(current?.dice))dice=current.dice;
@@ -1765,6 +1916,7 @@ if(roomId()){
   });
  }
 }else autoCheckSolo();
+}
 window.addEventListener('load',()=>{
  const warm=()=>{lookupWords([]).catch(()=>{})};
  if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:700});else setTimeout(warm,0);
