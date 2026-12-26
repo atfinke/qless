@@ -120,6 +120,10 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 #review-list li:last-child{padding-bottom:0}
 #review-list strong{font-size:1.04rem;letter-spacing:.07em;font-weight:770;overflow-wrap:anywhere;color:#f5f4e9}
 #review-list .short-run{color:var(--muted);font-size:.9rem}
+#review-list p{grid-column:1/-1;overflow-wrap:anywhere}
+#review a{color:inherit;text-underline-offset:3px;text-decoration-color:#72897e}
+#review-list a{font-style:italic}
+#review #definition-credit{font-size:.78rem;color:var(--muted);margin-top:18px}
 .word-verdict{display:inline-flex;align-items:center;gap:5px;font-size:.875rem;font-weight:700;color:var(--mint)}
 .word-verdict[data-invalid],#review[data-review-state=error] #review-state-title,#rooms #room-status{color:#ffb29d}
 .word-verdict .icon{width:16px;height:16px;stroke-width:2.2}
@@ -152,6 +156,7 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
   <div id="review-state" role="status" hidden><strong id="review-state-title"></strong><p id="review-detail"></p><button class="panel-action main-action" id="review-retry" type="button" hidden>Try Again</button></div>
   <ul id="review-list" aria-label="Word results"></ul>
   <p id="review-note"></p>
+  <p id="definition-credit" hidden>Wiktionary via <a href="https://dictionaryapi.dev/" target="_blank" rel="noreferrer">Free Dictionary API</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a></p>
  </div>
 </dialog><canvas id="parade" aria-hidden="true" hidden></canvas>
 <dialog class="game-panel" id="rooms" aria-labelledby="room-title">
@@ -173,6 +178,7 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 </dialog>
 <script type="module">
 import {wordsOnBoard,arrangementKey,validatedWins} from "./rules.mjs";
+import {definitionFor} from "./definitions.mjs";
 const $=id=>document.getElementById(id), table=$('table');
 const key='qless-tabletop-v5';
 // Face sets transcribed by owners of the physical game.
@@ -502,12 +508,22 @@ function wordVerdict(ok,reason='Not valid'){
  glyph.append(path);label.className='word-verdict';label.toggleAttribute('data-invalid',!ok);
  label.append(glyph,ok?'Valid':reason);return label;
 }
+async function addDefinition(li,word,run){
+ const meaning=await definitionFor(word);
+ if(!meaning||run!==reviewRun||!li.isConnected)return;
+ const line=document.createElement('p'),source=document.createElement('a');
+ source.href=meaning.source;source.target='_blank';source.rel='noreferrer';
+ source.textContent=meaning.part;
+ source.setAttribute('aria-label',meaning.part+' · '+word+' on Wiktionary');
+ line.append(source,' · '+meaning.text);li.append(line);
+ $('definition-credit').hidden=false;
+}
 async function checkWords(){
  const dialog=$('review'),list=$('review-list'),btn=$('check');
  const board=()=>roomState?.board??dice,boardKey=()=>board().map(d=>[d.letter,d.x,d.y].join(',')).join('|');
  const run=++reviewRun;
  const key=boardKey(),{overlap,words,shortRuns,complete}=wordsOnBoard(board());
- list.replaceChildren();$('review-note').textContent='';
+ list.replaceChildren();$('review-note').textContent='';$('definition-credit').hidden=true;
  if(active.size||rolling||overlap||Object.keys(roomState?.locks??{}).length){
   reviewState('moving','Tiles are moving','Check again when they’re down.',true);return;
  }
@@ -538,6 +554,7 @@ async function checkWords(){
   for(const word of unique){
    const li=document.createElement('li'),spelling=document.createElement('strong');
    spelling.textContent=word;li.append(spelling,wordVerdict(dict.has(word)));list.append(li);
+   if(dict.has(word))addDefinition(li,word,run);
   }
   if(valid&&!complete&&!shortRuns.length)$('review-note').textContent='Connect all 12 dice.';
   reviewState('results');

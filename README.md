@@ -26,12 +26,14 @@ The live site's bundled dictionary and deployment credentials/configuration are 
 ## Checking words
 
 - Word Check flags every two-letter sequence with its direction, even when both letters belong to longer words on the other axis.
+- When you open Word Check, the browser requests a short Wiktionary definition for each distinct accepted word from [Free Dictionary API](https://dictionaryapi.dev/). Requests omit credentials and referrers and contain only the word. No key is required. Definitions are optional and cached in memory. Offline, failed, or missing entries leave the local verdict unchanged. The displayed definitions link to their sources and are licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
 ## Layout
 
 - `dist/index.html`: responsive board, word-check UI, and multiplayer client.
 - `dist/rules.mjs`: shared crossword validation.
 - `dist/word-worker.mjs`: browser dictionary checks off the UI thread.
+- `dist/definitions.mjs`: optional definition lookup and in-memory cache.
 - `worker/api.mjs`: room state, player presence, versioned tile moves and the history API.
 - `drizzle/`: migrations for rooms and saved solutions. Apply `0003_game_history.sql` before serving the updated Worker against an existing database.
 
