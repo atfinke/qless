@@ -487,7 +487,9 @@ body:has(:is(#share-solution,#challenge-dialog)[open]:not(.leaving)) :is(#histor
   <div class="history-switch" role="group" aria-label="History">
    <button type="button" id="history-games" aria-pressed="true">Games</button>
    <button type="button" id="history-challenges" aria-pressed="false">Challenges</button>
+   <button type="button" id="history-records" aria-pressed="false">Records</button>
   </div>
+  <div id="personal-records" hidden></div>
   <div id="challenge-recent" hidden></div>
   <div id="history-saved">
   <div id="history-rows"></div>
@@ -512,7 +514,10 @@ body:has(:is(#share-solution,#challenge-dialog)[open]:not(.leaving)) :is(#histor
 </dialog>
 <dialog class="game-panel" id="review" aria-labelledby="review-title">
  <div class="result-frame" aria-hidden="true"></div>
- <header class="panel-head"><h2 id="review-title">Word Check</h2>
+ <header class="panel-head">
+  <div class="review-heading"><h2 id="review-title">Word Check</h2>
+   <div id="result-best" role="status" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0ZM7 6H3c0 4 1 6 5 6m9-6h4c0 4-1 6-5 6m-4 2v5m-4 1h8"/></svg><span></span></div>
+  </div>
   <span class="game-time" id="result-time" hidden></span>
   <button id="close-review" type="button" class="panel-action panel-icon" aria-label="Close word check" autofocus><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
  </header>
@@ -554,6 +559,7 @@ import {wordsOnBoard,arrangementKey,validatedWins} from "./rules.mjs";
 import {definitionFor,createDefinitionPreloader,resultDefinition} from "./definitions.mjs";
 const $=id=>document.getElementById(id), table=$('table');
 import {createChallenges} from './challenge.mjs';
+import {highlights} from './records.mjs';
 const challengeCode=new URL(location.href).searchParams.get('challenge');
 const key='qless-tabletop-v5'+(challengeCode?'-challenge-'+challengeCode:'');
 import {boardImage,createArchive,deviceId,newId,setupHistory} from './history.mjs';
@@ -588,7 +594,7 @@ function clearShare(){
  $('share-open').hidden=true;
  $('share-open').onclick=null;
 }
-function offerShare(board,elapsedMs,fresh){
+function offerShare(board,elapsedMs,fresh,best){
  const snapshot=board.map(d=>({...d}));
  const words=[...new Set(wordsOnBoard(snapshot).words.map(w=>w.word))];
  for(const word of words)void definitionFor(word);
@@ -618,7 +624,7 @@ function offerShare(board,elapsedMs,fresh){
  const reveal=()=>{
   document.body.classList.remove('finishing');
   if(resultInterrupted||document.hidden||active.size||rolling||staging||document.querySelector('dialog[open]'))return present();
-  showResult({board:snapshot,words,elapsedMs,clockOn},present);
+  showResult({board:snapshot,words,elapsedMs,clockOn},present,best);
  };
  resultTimer=setTimeout(()=>{
   if(reduced.matches||resultInterrupted)return reveal();
@@ -1027,13 +1033,19 @@ $('review').addEventListener('close',()=>{
 let autoRun=0,settledAt=0;
 function finishSolo(signature,at){
  const fresh=!soloWins.has(signature);
+ let best;
  if(fresh){
   const duration=clockEnd===null?Math.max(0,at-clockStart):null;
   if(challengeCode)void challenges.submit(challengeCode,dice,duration);
-  else void archive.record(gameId,dice,at,duration);
+  else{
+   const board=dice.map(d=>({...d})),id=gameId;
+   const saved=archive.record(id,board,at,duration);
+   // A slow or unavailable history service must never delay the solve.
+   best=saved.then(()=>archive.all()).catch(()=>[]).then(games=>highlights(games,id,board,at,duration,clockOn)[0]);
+  }
   soloWins.add(signature);finishClock(at,true);storeClock();
  }
- offerShare(dice,signature===soloWins.values().next().value&&clockEnd!==null?Math.max(0,clockEnd-clockStart):null,fresh);
+ offerShare(dice,signature===soloWins.values().next().value&&clockEnd!==null?Math.max(0,clockEnd-clockStart):null,fresh,best);
 }
 async function autoCheckSolo(){
  const run=++autoRun;
@@ -1063,6 +1075,7 @@ function startReview(solved){
  $('review-title').tabIndex=-1;
  $('result-actions').hidden=$('result-board').hidden=!solved;
  $('result-time').hidden=true;
+ $('result-best').hidden=true;
  $('result-board').replaceChildren();
  $('review-list').replaceChildren();
  $('review').querySelector('.panel-body').scrollTop=0;
@@ -1070,8 +1083,28 @@ function startReview(solved){
  $('review').scrollTop=0;
  return ++reviewRun;
 }
-function showResult(solution,present){
+const badge=$('result-best');
+function setHighlight(label){
+ const title=$('review-title');
+ const start=title.getBoundingClientRect().top;
+ badge.querySelector('span').textContent=label;
+ badge.hidden=false;
+ if(reduced.matches||openingResult)return;
+ const offset=start-title.getBoundingClientRect().top;
+ title.animate([{transform:'translateY('+offset+'px)'},{transform:'none'}],{duration:150,easing:'ease-out'});
+ badge.animate([{opacity:0},{opacity:1}],{duration:165});
+}
+function showResult(solution,present,best){
  const run=startReview(true);
+ let flying=false;
+ best?.then(async label=>{
+  if(!label)return;
+  // Cached highlights arrive before the first frame. A late sync must
+  // not move the target canvas while the dice are still in flight.
+  if(flying)await openingResult;
+  if(run!==reviewRun||!$('review').open||$('review').classList.contains('leaving'))return;
+  setHighlight(label);
+ });
  $('result-board').append(boardImage(solution));
  if(solution.clockOn&&solution.elapsedMs!=null){
   const time=$('result-time');
@@ -1091,7 +1124,7 @@ function showResult(solution,present){
  $('result-actions').inert=resultBody.inert=true;
  const active=()=>run===reviewRun&&$('review').open;
  openingResult=new Promise(resolve=>requestAnimationFrame(resolve))
-  .then(()=>active()?moveResult(false,present):present?.())
+  .then(()=>{flying=true;return active()?moveResult(false,present):present?.()})
   .then(()=>{
    if(!active())return;
    openingResult=null;

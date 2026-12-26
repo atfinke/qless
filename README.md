@@ -35,7 +35,11 @@ The live site's bundled dictionary and deployment credentials/configuration are 
 - Failed Solo saves queue locally and retry on reconnect, reload or opening history. Older current boards still load, but there is no backfill of previous games.
 - Use **Share Image** on a solved board or in history to preview a PNG. Include time follows the timer preference by default and can be changed per image. Use the system share sheet where supported or save the PNG. Images are rendered locally and omit room links and player names. Set `QLESS_HOME` to the public HTTPS origin at build time to change the printed URL. The default is the hosted game linked above.
 
-## Physical boards
+## Records and physical boards
+
+**Game History → Records** counts each roll once and each distinct layout once per roll. Longest word and fewest words include untimed physical games. Two-word games count once per roll, even with several qualifying layouts. Both directions count at crossings, including repeated words. Only the first timed Solo solve on a roll can set a speed record. Hiding the timer also hides speed records. Together totals appear separately and challenge times stay in Challenges.
+
+Tap a record to see the board and share its image or issue a challenge. Ties open in chronological order. The first Solo game sets a baseline. The solved panel shows one highlight, prioritizing a two-word solve, then longest word, fewest words and fastest solve. All qualifying records count.
 
 **Game History → camera** opens Add Board. Photograph a single complete layout from above, choose an image, or enter the letters manually. Fill the frame with all 12 dice, in even light, with letters facing the same way. The reader works best on a plain background. It corrects for rotation and mild perspective. Glare, strong shadows, unfamiliar typefaces, widely spaced dice and steep angles can cause mistakes.
 
@@ -50,7 +54,7 @@ The live site's bundled dictionary and deployment credentials/configuration are 
 - `dist/index.html`: responsive board, word-check UI, and multiplayer client.
 - `dist/rules.mjs`: shared crossword validation.
 - `dist/panel.mjs`: shared dialog resizing with reduced-motion support.
-- `dist/history.mjs` and `dist/history.css` handle private history, pending saves and saved games.
+- `dist/history.mjs`, `dist/history.css` and `dist/records.mjs`: private history, pending saves, personal records and saved games.
 - `dist/dice.mjs` and `dist/editor.mjs`: die matching and grid corrections.
 - `dist/import.mjs`, `dist/photo-worker.mjs`, `dist/photo-reader.mjs` and `dist/photo-resolver.mjs` handle photo selection, local recognition, ambiguity checks and manual entry.
 - `dist/share.mjs`: board drawing, PNG export and file sharing.

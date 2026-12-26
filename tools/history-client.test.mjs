@@ -67,3 +67,38 @@ test('the preview database reopens with existing games and migrations intact',as
  assert.equal(games[0].gameId,gameId);
  assert.deepEqual(games[0].solutions[0].words,['SKATE','SNOWBALL']);
 });
+
+test('records sync spans older pages, appends later layouts once and stays private',async t=>{
+ const DB=localDB();
+ t.after(()=>DB.close());
+ const a=newId(),b=newId(),requests=[];
+ async function post(payload,device=a){
+  const response=await worker.fetch(new Request('https://example.test/api/history',{
+   method:'POST',headers:{'Content-Type':'application/json','X-Qless-Device':device},body:JSON.stringify(payload)
+  }),{DB});
+  assert.equal(response.status,200);
+  return response.json();
+ }
+ const history=createArchive(undefined,body=>{
+  if(body.op==='records')requests.push(body.offset);
+  return post(body);
+ });
+ const positions=[[6,2],[5,1],[1,2],[3,2],[7,2],[0,2],[5,3],[4,2],[5,0],[2,2],[5,2],[5,4]];
+ const board=snapshot().map((d,i)=>({...d,x:positions[i][0]*60,y:positions[i][1]*60}));
+ const first=newId();
+ await history.record(first,board,1000,100);
+ for(let i=0;i<100;i++)await history.savePhysical(newId(),board,2000+i);
+ assert.equal((await history.all()).length,101);
+ assert.deepEqual(requests,[0,100]);
+ const next=board.map(t=>({...t,x:t.y,y:t.x}));
+ await history.record(first,next,5050,null);
+ await history.record(first,next,5051,null);
+ const games=await history.all();
+ assert.deepEqual(requests,[0,100,101]);
+ assert.equal(games.length,101);
+ assert.equal(games[0].solutions.length,2);
+ assert.equal(games[1].solutions[0].mode,'physical');
+ assert.equal((await history.all())[0].solutions.length,2);
+ assert.equal(requests.at(-1),102);
+ assert.deepEqual(await post({op:'records'},b),{entries:[],more:false});
+});

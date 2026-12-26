@@ -78,6 +78,15 @@ function readSolution(row){
  const participants=row.participants?JSON.parse(row.participants):[];
  return {gameId:row.game_id,letters,solution:{board,words,solvedAt,elapsedMs,mode,participants}};
 }
+// History sorts by most recent solve. A later layout moves a whole game
+// between pages, so sync records in insertion order over append-only saves.
+async function recordEntries(db,device,offset){
+ const size=100;
+ const {results}=await db.prepare(`
+  SELECT game_id,detail,participants FROM qsolutions WHERE device=? ORDER BY rowid LIMIT ? OFFSET ?
+ `).bind(device,size+1,offset).all();
+ return json({entries:results.slice(0,size).map(readSolution),more:results.length>size});
+}
 async function listGames(db,device,offset){
  const pageSize=25;
  const {results}=await db.prepare(`
@@ -110,10 +119,10 @@ export async function historyApi(req,db,isSolved=()=>false){
  if(a instanceof Response)return a;
  const device=await deviceId(req);
  if(!device)return error('This device has no history key.',401);
- if(a.op==='list'){
+ if(a.op==='list'||a.op==='records'){
   const offset=a.offset??0;
   if(!Number.isSafeInteger(offset)||offset<0)return error('Invalid offset.',400);
-  return listGames(db,device,offset);
+  return a.op==='list'?listGames(db,device,offset):recordEntries(db,device,offset);
  }
  if(a.op!=='save')return error('Unknown history action.',400);
  const {gameId,solvedAt,elapsedMs}=a,board=validBoard(a.board);

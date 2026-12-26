@@ -1,3 +1,4 @@
+import {personalRecords} from './records.mjs';
 import {setupImport} from './import.mjs';
 import {fitPanel} from './panel.mjs';
 import {arrangementKey} from './rules.mjs';
@@ -51,10 +52,31 @@ export function createArchive(storage,send){
   return flush();
  }
  const list=offset=>send({op:'list',offset});
+ // Keep a session-only index, never an independent set of counters. On
+ // subsequent solves only the new layouts need to cross the network.
+ const byId=new Map();
+ let offset=0,reading=Promise.resolve();
+ async function sync(){
+  for(;;){
+   const {entries,more}=await send({op:'records',offset});
+   for(const {gameId,letters,solution} of entries){
+    if(!byId.has(gameId))byId.set(gameId,{gameId,letters,solutions:[]});
+    byId.get(gameId).solutions.push(solution);
+   }
+   offset+=entries.length;
+   if(!more||!entries.length)return [...byId.values()];
+  }
+ }
+ function all(){
+  // A save can land during a previous read. Always start after that
+  // read advances the offset, even when it only fetched a partial page.
+  reading=reading.then(sync,sync);
+  return reading;
+ }
  function savePhysical(gameId,board,solvedAt){
   return send({op:'save',gameId,mode:'physical',board,solvedAt,elapsedMs:null});
  }
- return {record,flush,savePhysical,list,get unsaved(){return pending.size}};
+ return {record,flush,savePhysical,all,list,get unsaved(){return pending.size}};
 }
 
 function node(tag,className,text){
@@ -109,8 +131,9 @@ export function setupHistory(archive,clockVisible,durable,challenges,dictionary)
  const status=get('history-status'),retry=get('history-retry'),rows=get('history-rows');
  let request=0,offset=0,selected,scroll=0,lastDay;
  const seen=new Set();
- const add=get('history-add'),importer=get('import-board');
- const tabs=[['games','history-saved'],['challenges','challenge-recent']];
+ const add=get('history-add'),importer=get('import-board'),records=get('personal-records');
+ const tabs=[['games','history-saved'],['challenges','challenge-recent'],['records','personal-records']];
+ let recordRequest=0,completeHistory;
  function selectTab(name){
   for(const [tab,section] of tabs){
    get('history-'+tab).setAttribute('aria-pressed',String(tab===name));
@@ -118,7 +141,15 @@ export function setupHistory(archive,clockVisible,durable,challenges,dictionary)
   }
   dialog.scrollTop=0;
  }
- for(const [name] of tabs)get('history-'+name).onclick=()=>fitPanel(dialog,()=>selectTab(name));
+ for(const [name] of tabs)get('history-'+name).onclick=()=>{
+  fitPanel(dialog,()=>{
+   selectTab(name);
+   if(name==='records'&&!records.childElementCount){
+    if(completeHistory)renderRecords(personalRecords(completeHistory));
+    else loadRecords();
+   }
+  });
+ };
  const glyph=id=>get(id).querySelector('svg').cloneNode(true);
  function addTime(el,ms){
   if(!clockVisible()||ms==null)return;
@@ -134,8 +165,8 @@ export function setupHistory(archive,clockVisible,durable,challenges,dictionary)
   const solution=game.solutions[index];
   title.textContent='Saved Game';title.className='sr-only';
   list.hidden=add.hidden=true;detail.hidden=false;back.hidden=false;
-  back.lastChild.textContent='History';
-  back.setAttribute('aria-label','Back to history');
+  back.lastChild.textContent=records.hidden?'History':'Records';
+  back.setAttribute('aria-label',records.hidden?'Back to history':'Back to records');
   const caption=node('div','game-caption'),text=node('div','');
   text.append(node('strong','',wordLabel(solution.words)),
    node('p','',modeLabel(solution)+' · '+playedAt(solution.solvedAt)));
@@ -197,6 +228,63 @@ export function setupHistory(archive,clockVisible,durable,challenges,dictionary)
   detail.hidden=back.hidden=importer.hidden=true;list.hidden=add.hidden=false;
   title.className='';title.textContent='Game History';
  }
+ function renderRecords(data){
+  const totals=node('div','record-totals');
+  for(const [label,count] of [['Games solved',data.games],['Solutions',data.solutions]]){
+   const group=node('div','');
+   group.append(node('strong','',count.toLocaleString()),node('span','',label));
+   totals.append(group);
+  }
+  records.replaceChildren(totals);
+  function metric(label,item,value){
+   const button=node('button','record-row');
+   const caption=node('span','',label);
+   if(item?.ties>1)caption.append(node('small','',item.ties+' tied'));
+   button.append(caption,node('strong','',value));
+   button.disabled=!item;
+   if(item){
+    button.append(glyph('history-back'));
+    button.onclick=()=>{
+     selected=button;scroll=dialog.scrollTop;
+     view({solutions:item.matches.map(match=>match.solution)},0);
+    };
+   }
+   records.append(button);
+  }
+  if(data.games){
+   const {longest,fewest,twoWord,fastest}=data;
+   metric('Longest word',longest,longest.value[0]+longest.value.slice(1).toLowerCase());
+   metric('Fewest words',fewest,fewest.value);
+   metric('Two-word games',twoWord,twoWord?.value??0);
+   if(clockVisible()&&fastest)metric('Fastest Solo',fastest,duration(fastest.value));
+  }else records.append(node('p','records-empty','Solve a game or add a physical board to set a record.'));
+  if(data.together.games){
+   const {games,solutions}=data.together;
+   const group=node('div','shared-totals');
+   group.append(node('strong','','Together'),node('span','',
+    games+(games===1?' game':' games')+' · '+solutions+(solutions===1?' solution':' solutions')));
+   records.append(group);
+  }
+ }
+ async function loadRecords(){
+  const id=++recordRequest;
+  records.replaceChildren();
+  const slow=setTimeout(()=>{
+   if(recordRequest===id)records.textContent='Loading records…';
+  },180);
+  try{
+   await archive.flush();
+   const data=personalRecords(await archive.all());
+   if(recordRequest!==id)return;
+   if(records.hidden||list.hidden)renderRecords(data);
+   else fitPanel(dialog,()=>renderRecords(data));
+  }catch{
+   if(recordRequest!==id)return;
+   const again=node('button','panel-action','Try Again');
+   again.onclick=loadRecords;
+   records.replaceChildren(node('p','records-empty','Couldn’t load your records.'),again);
+  }finally{clearTimeout(slow)}
+ }
  const editor=setupImport(importer,dialog,title,dictionary,async(board,words,gameId,solvedAt,signal)=>{
   await archive.savePhysical(gameId,board,solvedAt);
   if(signal.aborted||!dialog.open||importer.hidden)return;
@@ -205,6 +293,7 @@ export function setupHistory(archive,clockVisible,durable,challenges,dictionary)
    importer.hidden=true;
    const solution={board,words,mode:'physical',solvedAt,elapsedMs:null,participants:[]};
    const game={...solution,gameId,solutions:[solution]};
+   records.replaceChildren();recordRequest++;
    selectTab('games');
    renderGames({games:[game],more:true},true);
    selected=rows.querySelector('.game-row');scroll=0;
@@ -233,6 +322,7 @@ export function setupHistory(archive,clockVisible,durable,challenges,dictionary)
  };
  function renderGames(result,reset){
   if(reset){
+   completeHistory=result.more?null:result.games;
    rows.replaceChildren();seen.clear();offset=0;lastDay=null;
   }
   for(const game of result.games){
@@ -286,6 +376,7 @@ export function setupHistory(archive,clockVisible,durable,challenges,dictionary)
  if(!durable)get('history-device').textContent='Storage unavailable. History lasts until this tab closes.';
  get('history-open').onclick=()=>{
   if(dialog.open)return;
+  records.replaceChildren();completeHistory=null;
   showList();selectTab('games');
   rows.replaceChildren();status.textContent='';
   more.hidden=retry.hidden=true;
@@ -300,7 +391,7 @@ export function setupHistory(archive,clockVisible,durable,challenges,dictionary)
  get('history-done').onclick=()=>dialog.close();
  dialog.onclose=()=>{
   if(dialog.open)return;
-  request++;
+  request++;recordRequest++;
   editor.close();
  };
 }
