@@ -1,7 +1,7 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const assets={};
 for(const name of [
- 'index.html','rules.mjs','board.mjs','dice.mjs','word-worker.mjs','history.mjs','records.mjs',
+ 'index.html','roll.mjs','rules.mjs','board.mjs','dice.mjs','word-worker.mjs','history.mjs','records.mjs',
  'panel.mjs','share.mjs','definitions.mjs','challenge.mjs','comparison.mjs',
  'import.mjs','editor.mjs','photo-reader.mjs','photo-worker.mjs','photo-resolver.mjs','history.css'
 ])assets['/'+name]=await readFile('dist/'+name,'utf8');

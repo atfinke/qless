@@ -107,14 +107,10 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 @media(prefers-reduced-motion:reduce){.peer svg,.peer b{transition:none}}
 
 .die span{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.die.flipping{background:transparent;border-color:transparent;box-shadow:none}
-.die.flipping .die-face{position:absolute;inset:-1px;display:grid;place-items:center}
-.die.flipping .die-front{transform:translateZ(3.5px)}
-.die.flipping .die-next{transform:rotateX(180deg) translateZ(3.5px);background:#eeefdf}
-.die.flipping::before,.die.flipping::after{content:"";position:absolute;left:5px;right:5px;height:7px;border-radius:2px;background:#cbcbb5;transform:rotateX(90deg)}
-.die.flipping::before{top:-3.5px}
-.die.flipping::after{bottom:-3.5px}
-
+.die.flipping{background:#b7b6a4;border:0;overflow:hidden;box-shadow:var(--rest);transform-style:flat}
+.die.flipping .die-face{position:absolute;inset:0;display:grid;place-items:center;box-shadow:var(--lip)}
+.die.flipping .die-front{transform-origin:bottom}
+.die.flipping .die-next{transform-origin:top}
 
 /* Fade the ring, not the tile or its letter; keep the last holder's color through release. */
 .die-ring{position:absolute;inset:-5px;border:2px solid var(--holder,var(--mint));border-radius:calc(var(--radius) + 4px);pointer-events:none;opacity:0;scale:.96;transition:opacity 200ms ease-out,scale 200ms ease-out}
@@ -633,6 +629,7 @@ function offerShare(board,elapsedMs,fresh,best){
  },reduced.matches?250:370);
 }
 import {faces} from './dice.mjs';
+import {pairFaces,toss} from './roll.mjs';
 import {cell,dieSize,cap,bounds,closest,boardView,dragPoint} from "./board.mjs";
 const sharedX=4,sharedY=3;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -754,7 +751,7 @@ function describeDie(i){
  return letter+' die, column '+x/cell+', row '+y/cell;
 }
 function mount(){
- rollGeneration++;rolling=false;
+ finishRoll(false);
  elements.forEach(e=>{stopMotion(e);e.getAnimations().forEach(a=>a.cancel());e.remove()});
  elements=dice.map((d,i)=>{
   const e=document.createElement('button');e.className='die';e.type='button';e.dataset.die=String(i);e.innerHTML='<span class="die-face die-front"></span><span class="die-ring" aria-hidden="true"></span>';e.firstChild.textContent=d.letter;e.setAttribute('aria-label',describeDie(i));
@@ -772,40 +769,75 @@ function mount(){
  });
  serial=Math.max(0,...dice.map(d=>d.z));layout();paint();
 }
-let rolling=false,rollGeneration=0;
-
-function animateRoll(old,shared,startedAt){
- const rollRun=++rollGeneration;resetClock(startedAt);
- rolling=true;
+let rolling=null;
+function finishRoll(announce=true){
+ if(!rolling)return;
+ const run=rolling;
+ rolling=null;
+ for(const {el,back} of run.tiles){
+  el.firstChild.textContent=back.textContent;
+  el.classList.remove('flipping');back.remove();
+ }
+ for(const a of run.animations)a.cancel();
+ if(announce){msg('12 dice rerolled.');autoCheckSolo()}
+}
+function animateRoll(shared,startedAt){
+ finishRoll(false);
+ // Read the displayed positions before layout can recenter or resize the
+ // board. A die may still be settling from the previous drag.
+ const animate=!reduced.matches&&!document.hidden;
+ const old=currentView();
+ const starts=animate&&elements.map(el=>{
+  const r=el.getBoundingClientRect();
+  return {x:r.left+r.width/2-boardLeft,y:r.top+r.height/2-boardTop,letter:el.firstChild.textContent};
+ });
  const pile=shared??spread(roll());
  dice.forEach((d,i)=>Object.assign(d,pile[i]));
  layout();
- const finishes=[];
- for(const [i,d] of dice.entries()){
-  const el=elements[i],label=el.firstChild,prior=old.dice[i],before=el.style.transform||position(prior);clearCarry(i);draw(i);
-  const after=position(d), mid=position({x:prior.x*.54+d.x*.46+(Math.random()-.5)*cell*2,y:prior.y*.54+d.y*.46-cell*.8});
-  const spin=i%2?1:-1,duration=530+Math.random()*140;
-  if(reduced.matches){label.textContent=d.letter;el.setAttribute('aria-label',describeDie(i));continue}
-  // Both faces exist before the first frame; the browser hides the far face.
-  const back=document.createElement('span');back.className='die-face die-next';back.textContent=d.letter;back.setAttribute('aria-hidden','true');
-  el.classList.add('flipping');el.append(back);
-  const flip=(p,x,z,scale=1)=>p+' perspective(460px) rotateX('+spin*x+'deg) rotateZ('+spin*z+'deg) scale('+scale+')';
-  const animation=el.animate([
-    {transform:flip(before,0,0)},
-    {offset:.30,transform:flip(mid,78,112,1.16)},
-    {offset:.61,transform:flip(after,153,278,1.08)},
-    {offset:.86,transform:flip(after,180,364,.96)},
-    {transform:flip(after,180,360)}
-   ],{duration,fill:'both',easing:'cubic-bezier(.30,.56,.31,1)'});
-  finishes.push(animation.finished.catch(()=>{}).then(()=>{
-   // Normalize to the same visible face and position, together in one paint.
-   label.textContent=d.letter;el.setAttribute('aria-label',describeDie(i));
-   back.remove();el.classList.remove('flipping');animation.cancel();
-  }));
+ resetClock(startedAt);
+ for(const [i,el] of elements.entries()){
+  clearCarry(i);
+  el.classList.remove('moving');
+  el.setAttribute('aria-label',describeDie(i));
  }
  save();
- Promise.all(finishes).then(()=>{if(rollRun===rollGeneration){rolling=false;msg('12 dice rerolled.');autoCheckSolo()}});
+ if(!animate){
+  elements.forEach((el,i)=>el.firstChild.textContent=dice[i].letter);
+  msg('12 dice rerolled.');autoCheckSolo();return;
+ }
+ const ends=dice.map(d=>({x:boardW/2+(d.x-originX)*scale,y:boardH/2+(d.y-originY)*scale}));
+ const from=pairFaces(starts,ends);
+ // A short ripple travels out from the dice button, bottom left to top right.
+ const order=from.map(p=>p.x-p.y);
+ const low=Math.min(...order),span=Math.max(1,Math.max(...order)-low);
+ const run=rolling={tiles:[],animations:[]};
+ // Only the distance to the nearest matching dot matters on a repeating grid.
+ const shift=n=>(n-Math.round(n/cell)*cell)*old.scale;
+ const x=shift(originX-old.x),y=shift(originY-old.y),zoom=old.scale/scale;
+ if(x||y||zoom!==1)run.animations.push($('grid').animate([
+  {transform:'translate('+x+'px,'+y+'px) scale('+zoom+')'},{transform:'none'}
+ ],{duration:320,easing:'ease-in-out',fill:'both'}));
+ for(const [i,el] of elements.entries()){
+  const back=document.createElement('span');
+  back.className='die-face die-next';back.textContent=dice[i].letter;back.setAttribute('aria-hidden','true');
+  el.firstChild.textContent=from[i].letter;
+  el.classList.add('flipping');el.append(back);
+  run.tiles.push({el,back});
+  const timing={delay:86*(order[i]-low)/span,duration:410,fill:'both'};
+  const {body,front,next}=toss(from[i],ends[i],dieSize*scale,zoom);
+  run.animations.push(el.animate(body,timing),el.firstChild.animate(front,timing),back.animate(next,timing));
+ }
+ run.animations.push($('roll').querySelector('svg').animate([
+  {transform:'rotate(0deg)'},{transform:'rotate(99deg) scale(1.12)',offset:.68},{transform:'rotate(90deg)'}
+ ],{duration:310,easing:'ease-out',fill:'both'}));
+ // Retire every temporary face in one paint. A resize, room switch or
+ // newer shared roll can take over before these promises settle.
+ Promise.allSettled(run.animations.map(a=>a.finished)).then(()=>{
+  if(rolling===run)finishRoll();
+ });
 }
+reduced.addEventListener('change',()=>{if(reduced.matches)finishRoll()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finishRoll()});
 function renderPose(i,p){
  const el=elements[i];el._render=p;
  const [x,y,tilt,pitch,lift]=p;
@@ -942,7 +974,7 @@ async function release(e){
 }
 table.onpointerup=e=>{release(e);if(e.pointerType!=='touch')presence(e,true)};
 table.onpointercancel=release;table.onlostpointercapture=release;table.onpointerleave=e=>presence(e,false);
-$('roll').onclick=()=>{if(rolling||active.size)return;if(roomState){act({op:'roll',round:roomState.round,board:spread(roll())}).catch(()=>{});return}animateRoll(copy())};
+$('roll').onclick=()=>{if(rolling||active.size)return;if(roomState){act({op:'roll',round:roomState.round,board:spread(roll())}).catch(()=>{});return}animateRoll()};
 let confettiFrame=0;
 function boardConfetti(w,h,colors,r=Math.random){
  // Two small fans. Scale launch speed with gravity so the arc fits the board.
@@ -1651,16 +1683,17 @@ function applyRoom(r,seq=0){
  if(!s||r.v<s.v)return;
  const changed=s.v!==r.v;
  gameId=r.gameId??gameId;
- const rerolled=r.round!==s.round,old=rerolled?copy():null;
+ const rerolled=r.round!==s.round;
  const wins=r.wins??[],freshWin=wins.length>0&&(rerolled||wins.length>s.wins.length);
  const geometry=r.board.some((d,i)=>d.x!==s.board[i]?.x||d.y!==s.board[i]?.y);
  Object.assign(s,{v:r.v,round:r.round,locks:r.locks,board:r.board,solvedAt:r.solvedAt,startedAt:r.startedAt,wins});
  if(rerolled){
-  s.pending.clear();active.clear();table.classList.remove('is-dragging');carries.clear();
-  elements.forEach((_,i)=>clearCarry(i));
+  s.pending.clear();clearDrags();carries.clear();
   for(const peer of peerEls.values()){peer._track.length=0;peer._played=0;peer._offset=undefined}
-  animateRoll(old,r.board,r.startedAt);
- }else if(!rolling){
+  animateRoll(r.board,r.startedAt);
+ }else if(!rolling||geometry||Object.keys(r.locks).length){
+  // A faster peer may have already started the next move.
+  if(rolling)finishRoll();
   const now=performance.now(),repair=now-(s.lastRepair??0)>=15000;
   if(repair)s.lastRepair=now;
   const local=new Set([...active.values()].map(a=>a.i));
@@ -1958,5 +1991,5 @@ window.addEventListener('load',()=>{
  const warm=()=>{lookupWords([]).catch(()=>{})};
  if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:700});else setTimeout(warm,0);
 },{once:true});
-window.addEventListener('resize',()=>{layout();paint();requestNetworkDraw()});
+window.addEventListener('resize',()=>{finishRoll();layout();paint();requestNetworkDraw()});
 </script></body></html>
