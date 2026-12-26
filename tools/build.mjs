@@ -1,6 +1,9 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const assets={};
-for(const name of ['index.html','rules.mjs','board.mjs','word-worker.mjs','history.mjs','panel.mjs','share.mjs','definitions.mjs','challenge.mjs','comparison.mjs'])assets['/'+name]=await readFile('dist/'+name,'utf8');
+for(const name of [
+ 'index.html','rules.mjs','board.mjs','dice.mjs','word-worker.mjs','history.mjs',
+ 'panel.mjs','share.mjs','definitions.mjs','challenge.mjs','comparison.mjs'
+])assets['/'+name]=await readFile('dist/'+name,'utf8');
 if(process.env.QLESS_HOME){
  const home=new URL(process.env.QLESS_HOME);
  if(home.protocol!=='https:'||home.username||home.password||home.pathname!=='/'||home.search||home.hash)
@@ -8,7 +11,9 @@ if(process.env.QLESS_HOME){
  assets['/index.html']=assets['/index.html'].replace('</head>',`<meta name="qless-home" content="${home.origin}"></head>`);
 }
 assets['/wordlist.txt']=await readFile(process.env.QLESS_WORDLIST||'examples/wordlist.txt','utf8');
-const worker=assets['/rules.mjs'].replace(/^export /gm,'')+'\n'+assets['/board.mjs'].replace(/^export /gm,'')+'\n'+(await readFile('worker/api.mjs','utf8')).replace(/^import .*\.mjs.*;\n/gm,'')+'\nconst assets='+JSON.stringify(assets)+';\n'+`
+const shared=['rules','board','dice'].map(name=>assets['/'+name+'.mjs']).join('\n');
+const source=(shared+'\n'+await readFile('worker/api.mjs','utf8')).replace(/^import .*\.mjs.*;\n/gm,'').replace(/^export /gm,'');
+const worker=source+'\nconst assets='+JSON.stringify(assets)+';\n'+`
 let dict;
 function isSolved(board){
  const {complete,words}=wordsOnBoard(board);

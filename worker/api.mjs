@@ -1,6 +1,6 @@
 import {arrangementKey,wordsOnBoard,validatedWins} from '../dist/rules.mjs';
 import {cell,MAX_SPAN,LIMIT,cap,bounds,closest} from '../dist/board.mjs';
-const faces=['MMLLBY','VFGKPP','HHNNRR','DFRLLW','RRDLGG','XKBSZN','WHHTTP','CCBTJD','CCMTTS','OIINNY','AEIOUU','AAEEOO'];
+import {faces} from '../dist/dice.mjs';
 const DAY=86400000, TTL=6500, PRESENCE=11000, MAX=8;
 const random=()=>crypto.randomUUID().replaceAll('-','');
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}});
@@ -60,13 +60,23 @@ async function deviceId(req){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
-function solution(board,solvedAt,elapsedMs){
+function physicalSource(mode){
+ return mode==='physical'?{mode:'physical'}:{};
+}
+function solution(board,solvedAt,elapsedMs,mode){
  const left=Math.min(...board.map(d=>d.x)),top=Math.min(...board.map(d=>d.y));
  return {
+  ...physicalSource(mode),
   layout:arrangementKey(board),letters:board.map(d=>d.letter).join(''),solvedAt,elapsedMs,
   board:board.map(({id,letter,x,y})=>({id,letter,x:x-left,y:y-top})),
   words:wordsOnBoard(board).words.map(w=>w.word)
  };
+}
+function readSolution(row){
+ const {letters,board,words,solvedAt,elapsedMs,mode:source}=JSON.parse(row.detail);
+ const mode=row.participants?'together':source==='physical'?'physical':'solo';
+ const participants=row.participants?JSON.parse(row.participants):[];
+ return {gameId:row.game_id,letters,solution:{board,words,solvedAt,elapsedMs,mode,participants}};
 }
 async function listGames(db,device,offset){
  const pageSize=25;
@@ -80,9 +90,8 @@ async function listGames(db,device,offset){
  `).bind(device,pageSize+1,offset,device).all();
  const games=new Map();
  for(const row of results){
-  const {letters,board,words,solvedAt,elapsedMs}=JSON.parse(row.detail);
-  const gameId=row.game_id,mode=row.participants?'together':'solo';
-  const participants=row.participants?JSON.parse(row.participants):[];
+  const {gameId,letters,solution}=readSolution(row);
+  const {mode,participants,solvedAt,elapsedMs}=solution;
   if(!games.has(gameId)){
    if(games.size===pageSize)return json({games:[...games.values()],more:true});
    games.set(gameId,{gameId,mode,letters,participants,solvedAt,elapsedMs,solutions:[]});
@@ -92,7 +101,7 @@ async function listGames(db,device,offset){
    game.mode=mode;
    game.participants=participants;
   }
-  game.solutions.push({board,words,solvedAt,elapsedMs,mode,participants});
+  game.solutions.push(solution);
  }
  return json({games:[...games.values()],more:false});
 }
@@ -108,12 +117,13 @@ export async function historyApi(req,db,isSolved=()=>false){
  }
  if(a.op!=='save')return error('Unknown history action.',400);
  const {gameId,solvedAt,elapsedMs}=a,board=validBoard(a.board);
+ if(a.mode==='physical'&&elapsedMs!==null)return error('Physical games are untimed.',400);
  if(!hex(gameId,32)||!Number.isSafeInteger(solvedAt)||solvedAt<0||solvedAt>8640000000000000||
     !(elapsedMs===null||Number.isSafeInteger(elapsedMs)&&elapsedMs>=0&&elapsedMs<=solvedAt)){
   return error('Invalid game or solve time.',400);
  }
  if(!board||!isSolved(board))return error('A valid solution is required.',400);
- const entry=solution(board,solvedAt,elapsedMs);
+ const entry=solution(board,solvedAt,elapsedMs,a.mode);
  // The game cannot silently change its dice, even on simultaneous submissions.
  const saved=await db.prepare(`
   INSERT OR IGNORE INTO qsolutions (device,game_id,layout,letters,solved_at,detail)
@@ -122,9 +132,9 @@ export async function historyApi(req,db,isSolved=()=>false){
   )
  `).bind(device,gameId,entry.layout,entry.letters,solvedAt,JSON.stringify(entry),device,gameId,entry.letters).run();
  if(!saved.meta.changes){
-  const match=await db.prepare('SELECT 1 FROM qsolutions WHERE device=? AND game_id=? AND layout=? AND letters=?')
+  const match=await db.prepare('SELECT detail FROM qsolutions WHERE device=? AND game_id=? AND layout=? AND letters=?')
    .bind(device,gameId,entry.layout,entry.letters).first();
-  if(!match)return error('This game uses different letters.',409);
+  if(!match||JSON.parse(match.detail).mode!==entry.mode)return error('This game conflicts with a saved board.',409);
  }
  return json({saved:true});
 }
@@ -141,6 +151,7 @@ async function listChallenges(db,device,offset){
    SELECT c.code,c.name,c.rowid AS seq,c.owner=? AS owner,
     json_extract(c.detail,'$.solvedAt') AS createdAt,
     json_extract(c.detail,'$.elapsedMs') AS elapsedMs,
+    json_extract(c.detail,'$.mode') AS mode,
     a.started_at,a.detail IS NOT NULL AS solved,
     (SELECT COUNT(*) FROM qchallenge_reads r WHERE r.device=? AND r.code=c.code) AS receipts
    FROM visible JOIN qchallenges c ON c.code=visible.code
@@ -162,7 +173,7 @@ async function listChallenges(db,device,offset){
   const status=count!==null?'compare':row.started_at===null?'play':'resume';
   // The viewer's own board is never stored as a read receipt.
   const unseen=count===null?0:count-1-row.receipts;
-  return {code,name,createdAt,elapsedMs,owner:!!row.owner,status,count,unseen};
+  return {code,name,createdAt,elapsedMs,owner:!!row.owner,status,count,unseen,...physicalSource(row.mode)};
  });
  const more=results.length>pageSize;
  // Only expose whether another page has a new board, never a non-solver's results.
@@ -181,10 +192,11 @@ export async function challengeApi(req,db,isSolved=()=>false){
  if(a.op==='list')return listChallenges(db,device,offset);
  if(a.op==='create'){
   const board=validBoard(a.board),elapsedMs=a.elapsedMs??null,code=random();
+  if(a.mode==='physical'&&elapsedMs!==null)return error('Physical games are untimed.',400);
   if(!board||!isSolved(board))return error('A valid solution is required.',400);
   if(elapsedMs!==null&&(!Number.isSafeInteger(elapsedMs)||elapsedMs<0||elapsedMs>now))return error('Invalid solve time.',400);
   await query('INSERT INTO qchallenges (code,owner,name,detail) VALUES (?,?,?,?)',
-   code,device,name,JSON.stringify(solution(board,now,elapsedMs))).run();
+   code,device,name,JSON.stringify(solution(board,now,elapsedMs,a.mode))).run();
   return json({code});
  }
  const {code,op}=a;
@@ -205,7 +217,7 @@ export async function challengeApi(req,db,isSolved=()=>false){
  const attempt=await query('SELECT board_id,started_at,show_time,detail IS NOT NULL AS solved FROM qattempts WHERE code=? AND device=?',code,device).first();
  const startedAt=attempt?.started_at??null,solved=owner||!!attempt?.solved;
  if(op==='preview'||op==='open'){
-  const preview={name:host.name,elapsedMs:original.elapsedMs,startedAt,solved};
+  const preview={name:host.name,elapsedMs:original.elapsedMs,startedAt,solved,...physicalSource(original.mode)};
   if(op==='preview')return json(preview);
   if(!owner&&!attempt)await query('INSERT OR IGNORE INTO qchallenge_views (device,code) VALUES (?,?)',device,code).run();
   const count=solved?(await query('SELECT 1+COUNT(*) AS n FROM qattempts WHERE code=? AND detail IS NOT NULL',code).first()).n:null;
@@ -258,8 +270,8 @@ export async function challengeApi(req,db,isSolved=()=>false){
   ORDER BY (a.device=?) DESC,json_extract(a.detail,'$.solvedAt'),a.rowid LIMIT ? OFFSET ?
  `,device,code,device,take+1,Math.max(0,skip-1)).all();
  const show=(row,mine)=>{
-  const {board,words,elapsedMs}=JSON.parse(row.detail);
-  return {name:row.name,board,words,elapsedMs,mine,boardId:row.board_id,seen:mine||!!row.seen};
+  const {board,words,elapsedMs,mode}=JSON.parse(row.detail);
+  return {name:row.name,board,words,elapsedMs,mine,boardId:row.board_id,seen:mine||!!row.seen,...physicalSource(mode)};
  };
  const solutions=results.slice(0,take).map(row=>show(row,row.device===device));
  if(!skip)solutions.unshift(show({...host,board_id:'host'},owner));

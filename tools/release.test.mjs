@@ -2,13 +2,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import worker from '../dist/server/index.js';
+import {faces} from '../dist/dice.mjs';
 const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
 test('public rolls always draw one real face per die and expose no debug win',()=>{
  assert.doesNotMatch(html,/preview-win|practiceRolls|practiceSelection/);
- const faceList=html.match(/^const faces=(.*);$/m)[1];
+ assert.match(html,/import \{faces\} from ['"]\.\/dice.mjs['"]/);
  const definitions=html.slice(html.indexOf('function roll('),html.indexOf('function position('));
- const roll=new Function('const faces='+faceList+';'+definitions+'return roll;')();
- const faces=new Function('return '+faceList)();
+ const roll=new Function('faces',definitions+'return roll;')(faces);
  const seen=faces.map(()=>new Set());
  for(let n=0;n<300;n++){
   const result=roll();assert.equal(result.length,faces.length);

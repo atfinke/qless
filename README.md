@@ -47,7 +47,7 @@ The live site's bundled dictionary and deployment credentials/configuration are 
 - `dist/word-worker.mjs`: browser dictionary checks off the UI thread.
 - `dist/definitions.mjs`: optional definition lookup and in-memory cache.
 - `worker/api.mjs`: room state, player presence, versioned tile moves, game history and challenge APIs.
-- `drizzle/`: migrations for rooms and saved solutions. Apply pending migrations in order through `0006_board_receipts.sql` before serving the updated Worker against an existing database.
+- `drizzle/`: migrations for rooms and saved solutions. Apply pending migrations in order through `0007_physical_games.sql` before serving the updated Worker against an existing database.
 
 `npm run build` bundles a Worker module at `dist/server/index.js`. A standalone hosted deployment needs the `DB` D1 binding and the provided migrations. A static file host alone cannot run shared rooms.
 

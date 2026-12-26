@@ -623,8 +623,7 @@ function offerShare(board,elapsedMs,fresh){
   resultTimer=setTimeout(reveal,300);
  },reduced.matches?250:370);
 }
-// Face sets transcribed by owners of the physical game.
-const faces=['MMLLBY','VFGKPP','HHNNRR','DFRLLW','RRDLGG','XKBSZN','WHHTTP','CCBTJD','CCMTTS','OIINNY','AEIOUU','AAEEOO'];
+import {faces} from './dice.mjs';
 import {cell,dieSize,cap,bounds,closest,boardView,dragPoint} from "./board.mjs";
 const sharedX=4,sharedY=3;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');

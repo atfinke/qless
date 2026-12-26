@@ -49,7 +49,11 @@ export function createArchive(storage,send){
   }
   return flush();
  }
- return {record,flush,get unsaved(){return pending.size},list:offset=>send({op:'list',offset})};
+ const list=offset=>send({op:'list',offset});
+ function savePhysical(gameId,board,solvedAt){
+  return send({op:'save',gameId,mode:'physical',board,solvedAt,elapsedMs:null});
+ }
+ return {record,flush,savePhysical,list,get unsaved(){return pending.size}};
 }
 
 function node(tag,className,text){
@@ -82,7 +86,7 @@ function playedAt(ms){
  const day=date.getFullYear()===new Date().getFullYear()?shortDate.format(date):date.toLocaleDateString();
  return day+', '+clockLabel.format(date).replace(/\s/g,'\u00a0');
 }
-const modeLabel=game=>game.mode==='together'?'Together':'Solo';
+const modeLabel=game=>game.mode==='physical'?'Physical · Untimed':game.mode==='together'?'Together':'Solo';
 
 export function dayHeading(at){
  const day=new Date(at),now=new Date(),yesterday=new Date(now);

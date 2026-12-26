@@ -114,7 +114,8 @@ export function createChallenges(headers,storage,clockVisible){
  }
 
  function invite(solution){
-  const key='qless-invite:'+solution.board.map(d=>d.letter).join('')+':'+arrangementKey(solution.board)+':'+solution.elapsedMs;
+  const physical=solution.mode==='physical';
+  const key='qless-invite:'+(physical?'physical:':'')+solution.board.map(d=>d.letter).join('')+':'+arrangementKey(solution.board)+':'+solution.elapsedMs;
   const note=node('p','Friends solve the same 12 letters to see your board.');
   const {options,values,save}=preferences('Include time',solution.elapsedMs!=null);
   const actions=node('div',null,'challenge-actions');
@@ -153,7 +154,7 @@ export function createChallenges(headers,storage,clockVisible){
    try{
     if(!code){
      const elapsedMs=choice.showTime?solution.elapsedMs:null;
-     const result=await request({op:'create',name:choice.name,board:solution.board,elapsedMs});
+     const result=await request({op:'create',name:choice.name,board:solution.board,elapsedMs,...(physical?{mode:'physical'}:{})});
      code=result.code;
      remember(cacheKey,code);
      if($('history-dialog').open)recent($('challenge-recent'));
@@ -442,6 +443,7 @@ export function createChallenges(headers,storage,clockVisible){
    if(preview.startedAt!=null)return await start();
    const header=node('div',null,'challenge-host');
    header.append(node('strong',preview.name),node('span',dayHeading(preview.createdAt)));
+   if(preview.mode==='physical')header.append(node('span','Untimed'));
    if(preview.elapsedMs!=null&&clockVisible())header.append(node('time',timeLabel(preview.elapsedMs)));
    current=show('Q-Less Challenge',[header,node('p','Solve to see everyone’s boards.'),
     options,action],{view:'landing'});
@@ -463,6 +465,7 @@ export function createChallenges(headers,storage,clockVisible){
   const meta=node('span',null,'game-meta'),label=node('strong',owner?'Your challenge':name);
   const clock=new Date(createdAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
   const info=[clock];
+  if(entry.mode==='physical')info.push('Physical · Untimed');
   if(count>1)info.push(count+' boards');
   if(unseen)label.append(node('span',unseen+' new','new-boards'));
   meta.append(label,node('span',info.join(' · ')));
