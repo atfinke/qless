@@ -1,0 +1,222 @@
+import {arrangementKey} from './rules.mjs';
+import {drawBoard,timeLabel as duration} from './share.mjs';
+
+export function newId(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+}
+
+export function deviceId(storage){
+ const key='qless-device';
+ const current=storage.getItem(key);
+ if(/^[a-f0-9]{32}$/.test(current))return current;
+ const id=newId();
+ storage.setItem(key,id);
+ return id;
+}
+
+// One entry per layout means two open tabs can drain the queue independently.
+// Persist before sending so a reroll, offline session or reload cannot lose a win.
+export function createArchive(storage,send){
+ const prefix='qless-outbox:';
+ const pending=new Map();
+ try{
+  for(const key of Object.keys(storage)){
+   if(!key.startsWith(prefix))continue;
+   try{pending.set(key,JSON.parse(storage.getItem(key)))}catch{}
+  }
+ }catch{}
+ const inFlight=new Map();
+ function flush(){
+  return Promise.all([...pending].map(([key,item])=>{
+   if(!inFlight.has(key)){
+    const task=send(item).then(()=>{
+     pending.delete(key);
+     try{storage.removeItem(key)}catch{}
+    }).catch(()=>{}).finally(()=>inFlight.delete(key));
+    inFlight.set(key,task);
+   }
+   return inFlight.get(key);
+  }));
+ }
+ function record(gameId,dice,solvedAt,elapsedMs){
+  const board=dice.map(({id,x,y,letter})=>({id,x,y,letter}));
+  const item={op:'save',gameId,board,solvedAt,elapsedMs};
+  const key=prefix+gameId+':'+arrangementKey(board);
+  if(!pending.has(key)){
+   pending.set(key,item);
+   try{storage.setItem(key,JSON.stringify(item))}catch{}
+  }
+  return flush();
+ }
+ return {record,flush,get unsaved(){return pending.size},list:offset=>send({op:'list',offset})};
+}
+
+function node(tag,className,text){
+ const el=document.createElement(tag);
+ el.className=className;
+ if(text!=null)el.textContent=text;
+ return el;
+}
+function boardImage(solution,thumb=false){
+ const canvas=node('canvas',thumb?'game-thumb':'game-board');
+ canvas.width=thumb?192:900;
+ canvas.height=thumb?168:660;
+ canvas.setAttribute('role','img');
+ canvas.setAttribute('aria-label',solution.words.join(', '));
+ const inset=thumb?12:38;
+ drawBoard(canvas.getContext('2d'),solution.board,{
+  x:inset,y:inset,width:canvas.width-2*inset,height:canvas.height-2*inset
+ },thumb?null:{x:0,y:0,width:canvas.width,height:canvas.height});
+ return canvas;
+}
+const dayLabel=new Intl.DateTimeFormat(undefined,{month:'long',day:'numeric'});
+const clockLabel=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+const shortDate=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'});
+function playedAt(ms){
+ const date=new Date(ms);
+ const day=date.getFullYear()===new Date().getFullYear()?shortDate.format(date):date.toLocaleDateString();
+ return day+', '+clockLabel.format(date).replace(/\s/g,'\u00a0');
+}
+const modeLabel=game=>game.mode==='together'?'Together':'Solo';
+
+function dayHeading(at){
+ const day=new Date(at),now=new Date(),yesterday=new Date(now);
+ yesterday.setDate(now.getDate()-1);
+ if(day.toDateString()===now.toDateString())return 'Today';
+ if(day.toDateString()===yesterday.toDateString())return 'Yesterday';
+ if(day.getFullYear()!==now.getFullYear())return day.toLocaleDateString(undefined,{dateStyle:'medium'});
+ return dayLabel.format(day);
+}
+function wordLabel(words){
+ return [...words].sort((a,b)=>b.length-a.length)
+  .map(w=>w[0]+w.slice(1).toLowerCase()).join(' · ');
+}
+
+export function setupHistory(archive,clockVisible,durable){
+ const get=id=>document.getElementById(id);
+ const dialog=get('history-dialog'),list=get('history-list'),detail=get('history-detail');
+ const back=get('history-back'),title=get('history-title'),more=get('history-more');
+ const status=get('history-status'),retry=get('history-retry'),rows=get('history-rows');
+ let request=0,offset=0,selected,scroll=0,lastDay;
+ const seen=new Set();
+ // Fade just the trailing edge while there are more rows to scroll to.
+ function updateEdge(){
+  const remains=dialog.scrollHeight-dialog.clientHeight-dialog.scrollTop;
+  dialog.classList.toggle('more-below',!list.hidden&&remains>2);
+ }
+ dialog.addEventListener('scroll',updateEdge,{passive:true});
+ new ResizeObserver(updateEdge).observe(list);
+ const glyph=id=>get(id).querySelector('svg').cloneNode(true);
+ function addTime(el,ms){
+  if(!clockVisible()||ms==null)return;
+  const time=node('span','game-time',duration(ms));
+  time.prepend(glyph('clock-toggle'));
+  time.setAttribute('aria-label','Solve time '+duration(ms));
+  el.append(time);
+ }
+ function view(game,index,moveFocus){
+  const solution=game.solutions[index];
+  title.textContent='Saved Game';title.className='sr-only';
+  list.hidden=true;detail.hidden=false;back.hidden=false;
+  const caption=node('div','game-caption'),text=node('div','');
+  text.append(node('strong','',wordLabel(solution.words)),
+   node('p','',modeLabel(solution)+' · '+playedAt(solution.solvedAt)));
+  if(solution.participants.length)text.append(node('p','',solution.participants.join(', ')));
+  caption.append(text);
+  addTime(caption,solution.elapsedMs);
+  const controls=node('div','game-controls');
+  detail.replaceChildren(boardImage(solution),caption,controls);
+  if(game.solutions.length>1){
+   const nav=node('div','solution-nav');
+   const arrow=(direction,label)=>{
+    const btn=node('button','panel-action panel-icon');
+    btn.setAttribute('aria-label',label+' solution');
+    const icon=glyph('history-back');
+    if(direction>0)icon.style.transform='rotate(180deg)';
+    btn.append(icon);
+    btn.disabled=!game.solutions[index+direction];
+    btn.onclick=()=>view(game,index+direction,direction);
+    return btn;
+   };
+   const prev=arrow(-1,'Previous'),next=arrow(1,'Next');
+   const label=node('span','',(index+1)+' of '+game.solutions.length);
+   label.setAttribute('aria-live','polite');
+   nav.append(prev,label,next);
+   controls.append(nav);
+   if(moveFocus){
+    const target=moveFocus===1?next:prev;
+    (target.disabled?(moveFocus===1?prev:next):target).focus({preventScroll:true});
+   }
+  }
+  if(!moveFocus){dialog.scrollTop=0;back.focus({preventScroll:true})}
+  updateEdge();
+ }
+ function row(game){
+  const first=game.solutions[0],n=game.solutions.length;
+  const btn=node('button','game-row');
+  const meta=node('span','game-meta');
+  const when=game.solutions.at(-1).solvedAt;
+  const thumb=boardImage(first,true);
+  thumb.setAttribute('aria-hidden','true');
+  meta.append(node('strong','',wordLabel(first.words)),
+   node('span','game-when',modeLabel(game)+' · '+clockLabel.format(when)));
+  if(n>1)meta.append(node('span','game-count',n+' solutions'));
+  btn.append(thumb,meta);
+  addTime(btn,game.elapsedMs);
+  btn.onclick=()=>{
+   selected=btn;scroll=dialog.scrollTop;
+   view(game,0);
+  };
+  return btn;
+ }
+ function showList(){
+  detail.hidden=true;list.hidden=false;back.hidden=true;
+  title.className='';title.textContent='Game History';
+ }
+ back.onclick=()=>{
+  showList();selected.focus({preventScroll:true});dialog.scrollTop=scroll;updateEdge();
+ };
+ async function load(reset){
+  const id=++request;
+  more.hidden=true;retry.hidden=true;
+  status.textContent='Loading games…';
+  try{
+   await archive.flush();
+   if(id!==request)return;
+   const result=await archive.list(reset?0:offset);
+   if(id!==request)return;
+   if(reset){rows.replaceChildren();seen.clear();offset=0;lastDay=null}
+   for(const game of result.games){
+    if(seen.has(game.gameId))continue;
+    const day=dayHeading(game.solutions.at(-1).solvedAt);
+    if(day!==lastDay)rows.append(node('h3','history-day',day));
+    lastDay=day;
+    rows.append(row(game));seen.add(game.gameId);
+   }
+   offset+=result.games.length;
+   more.hidden=!result.more;
+   status.textContent=seen.size?'':'Your solved boards will appear here.';
+   if(!seen.size)status.prepend(glyph('history-open'));
+   if(archive.unsaved){
+    status.textContent='Some solutions are waiting to save.';
+    retry.hidden=false;
+   }
+  }catch{
+   if(id!==request)return;
+   status.textContent=archive.unsaved?'Your solution is waiting to save. Try again when connected.':'Couldn’t load your games.';
+   retry.hidden=false;
+  }finally{
+   if(id===request)updateEdge();
+  }
+ }
+ get('history-device').textContent=durable?'Private to this browser.':'Browser storage unavailable. History is limited to this tab.';
+ get('history-open').onclick=()=>{
+  showList();dialog.showModal();dialog.scrollTop=0;
+  rows.replaceChildren();
+  load(true);
+ };
+ more.onclick=()=>load(false);
+ retry.onclick=()=>load(true);
+ get('history-done').onclick=()=>dialog.close();
+ dialog.onclose=()=>{request++};
+}

@@ -1,6 +1,6 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 const assets={};
-for(const name of ['index.html','rules.mjs','board.mjs','word-worker.mjs','definitions.mjs'])assets['/'+name]=await readFile('dist/'+name,'utf8');
+for(const name of ['index.html','rules.mjs','board.mjs','word-worker.mjs','history.mjs','share.mjs','definitions.mjs'])assets['/'+name]=await readFile('dist/'+name,'utf8');
 assets['/wordlist.txt']=await readFile(process.env.QLESS_WORDLIST||'examples/wordlist.txt','utf8');
 const worker=assets['/rules.mjs'].replace(/^export /gm,'')+'\n'+assets['/board.mjs'].replace(/^export /gm,'')+'\n'+(await readFile('worker/api.mjs','utf8')).replace(/^import .*\.mjs.*;\n/gm,'')+'\nconst assets='+JSON.stringify(assets)+';\n'+`
 let dict;
