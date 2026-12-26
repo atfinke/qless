@@ -88,7 +88,7 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 }
 .die.moving,.die.remote-moving{outline:0;cursor:grabbing;box-shadow:var(--lip),var(--lift)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
-#parade{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none}
+#parade{position:absolute;inset:0;width:100%;height:100%;z-index:10;pointer-events:none}
 
 .peer{position:absolute;top:0;left:0;z-index:20000;pointer-events:none;display:flex;align-items:flex-start;gap:4px;filter:drop-shadow(0 2px 3px #07100e);will-change:transform}
 .peer svg{width:25px;height:28px;overflow:visible;flex:none}
@@ -150,14 +150,52 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 .game-panel{scroll-padding-block:calc(var(--head,68px) + var(--pin,0px) + 16px) 32px}
 #history-dialog{max-height:min(82dvh,740px)}
 #review-list{list-style:none;padding:0;margin:0}
-#review-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;padding:13px 0;border-top:1px solid var(--rule)}
+#review-list li{display:grid;grid-template-columns:minmax(0,1fr) fit-content(54%);align-items:center;gap:2px 10px;padding:13px 0;border-top:1px solid var(--rule)}
 #review-list li:last-child{padding-bottom:0}
-#review-list strong{font-size:1.04rem;letter-spacing:.07em;font-weight:770;overflow-wrap:anywhere;color:#f5f4e9}
+#review-list strong{font-size:1.04rem;letter-spacing:-.015em;font-weight:710;overflow-wrap:anywhere;color:#f5f4e9}
 #review-list .short-run{color:var(--muted);font-size:.9rem}
 #review-list p{grid-column:1/-1;overflow-wrap:anywhere}
 #review a{color:inherit;text-underline-offset:3px;text-decoration-color:#72897e}
-#review-list a{font-style:italic}
+#review-list .word-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+#review-list .word-head>a{font-size:.82rem;color:#aec4b6}
+#review-list li:first-child{border:0;padding-top:0}
 #review #definition-credit{font-size:.78rem;color:var(--muted);margin-top:18px}
+/* Give the definitions room to fit before they need to scroll. */
+#review[data-review-state=solved][open]{
+ display:grid;grid-template-rows:auto minmax(min(128px,23dvh),1fr) minmax(0,max-content) auto;
+ overflow:visible;background:transparent;border-color:transparent;box-shadow:none
+}
+.result-frame{display:none}
+#review[data-review-state=solved] .result-frame{
+ display:block;position:absolute;inset:-1px;z-index:-1;pointer-events:none;
+ border:1px solid #486055;border-radius:inherit;background:var(--panel)
+}
+#review[data-review-state=solved] .panel-head{padding-right:var(--edge);flex:none;background:none}
+#review[data-review-state=solved] h2{font-size:1.52rem;letter-spacing:-.04em;outline:none}
+#result-time{color:var(--mint);font-size:1.06rem;letter-spacing:-.02em}
+#result-time .icon{width:17px;height:17px}
+#review[data-review-state=solved] .panel-body{
+ position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding-bottom:3px;min-height:0;scroll-padding-block:18px 52px;
+ --fade:linear-gradient(to bottom,transparent,#000 var(--above,0px),#000 calc(100% - var(--below,0px)),transparent);
+ -webkit-mask-image:var(--fade);mask-image:var(--fade)
+}
+#result-board{position:relative;margin-inline:var(--edge);height:clamp(150px,27dvh,242px);max-height:100%;min-height:0;background:var(--desk);border-radius:14px}
+#result-board .game-board{position:relative;height:100%;object-fit:contain;background:none}
+#review[data-review-state=solved] #review-list{margin-top:clamp(14px,2.4dvh,21px)}
+#review[data-review-state=solved] #review-list li{display:block;padding:0;border:none}
+#review[data-review-state=solved] #review-list li+li{margin-top:clamp(10px,1.8dvh,16px)}
+#review[data-review-state=solved] #review-list strong{font-weight:710;font-size:1.04rem;letter-spacing:-.015em}
+#review[data-review-state=solved] #review-list p{color:#c9d7ce;font-size:.875rem;line-height:1.4;margin-top:2px;text-wrap:pretty}
+#review[data-review-state=solved] a{font-style:normal;text-decoration:none}
+#review[data-review-state=solved] a:is(:hover,:focus-visible){text-decoration:underline}
+#review[data-review-state=solved] #definition-credit{font-size:.75rem;margin-top:15px;color:#a8bdb0}
+#result-actions{display:grid;container-type:inline-size;grid-template-columns:minmax(0,1fr);gap:4px 10px;padding:14px var(--edge) 7px}
+#result-actions button{padding-inline:5px;white-space:normal;overflow-wrap:anywhere}
+#result-actions .icon{flex:none;width:18px;height:18px}
+#keep-playing{grid-column:1/-1;color:#d8e4da}
+@container (max-width:17.5rem){#result-actions .icon{display:none}}
+@container (max-width:12.5rem){#result-actions button{grid-column:1/-1}}
 #name-wrap{display:flex;align-items:center;gap:12px;font-size:.95rem;font-weight:620;white-space:nowrap}
 .room-fields{container-type:inline-size}
 @container (max-width:15rem){
@@ -168,12 +206,23 @@ h1{display:flex;align-items:center;gap:4px;margin:0;font-size:1.35rem;font-weigh
 #history-status:not(:empty){padding-top:26px}
 #history-status svg{display:block;margin:0 auto 12px;color:var(--mint);width:31px;height:31px;stroke-width:1.5}
 #history-list{container-type:inline-size}
+#review[data-review-state=solved] h2{min-width:0}
+#review-list p{hyphens:manual}
 #history-detail .game-controls button{white-space:normal}
+#result-actions button{line-height:1.18;min-height:44px}
 .game-controls{flex-wrap:wrap}
 .game-controls .solution-nav{flex-basis:100%}
 .game-controls button:not(.panel-icon){flex:1}
 #review.leaving,#share-solution.leaving{pointer-events:none}
 
+@media(max-height:480px) and (min-width:540px){
+ #review[data-review-state=solved][open]{width:min(700px,calc(100% - 24px));grid-template: auto minmax(0,1fr) auto / 1fr 1.3fr}
+ #review[data-review-state=solved] :is(.panel-head,#result-actions){grid-column:1/-1}
+ #result-actions{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px var(--edge)}
+ #keep-playing{grid-column:auto}
+ #result-board{margin-right:0;height:min(245px,100dvh - 175px)}
+ #review[data-review-state=solved] #review-list{margin:0}
+}
 .word-verdict{text-wrap:balance;text-align:right;display:inline-flex;align-items:center;gap:5px;font-size:.875rem;font-weight:700;color:var(--mint)}
 .word-verdict[data-invalid],#review[data-review-state=error] #review-state-title,#rooms #room-status{color:#ffb29d}
 .word-verdict .icon{width:16px;height:16px;stroke-width:2.2}
@@ -275,6 +324,14 @@ body:has(#share-solution[open]:not(.leaving)) :is(#history-dialog,#review)[open]
  @keyframes backdrop-in{from{opacity:.65}}
  #share-solution[open]{animation:preview-in .16s ease-in-out both}
  @keyframes preview-in{from{opacity:0}}
+ main:after{content:"";position:fixed;inset:0;pointer-events:none;background:#041610;opacity:0;z-index:4;transition:opacity .3s ease}
+ body.finishing main:after{opacity:.33}
+ body:has(#review[open][data-review-state=solved]) #table .die{visibility:hidden}
+ #review[open][data-review-state=solved]::backdrop{animation:dim-table .32s ease both}
+ #review[open][data-review-state=solved].returning::backdrop{animation:clear-table .25s ease both}
+ @keyframes clear-table{to{opacity:0}}
+ @keyframes dim-table{from{opacity:.55}to{opacity:1}}
+ #review[open][data-review-state=solved] .panel-body{overflow-x:hidden}
 }
 #share-preview{display:block;margin:auto;width:min(100%,max(155px,100dvh - 260px));aspect-ratio:1;border-radius:13px;background:var(--desk);color:inherit;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto}
 .share-options label{display:flex;align-items:center;gap:9px;min-height:60px;font-size:.95rem;font-weight:620;cursor:pointer}
@@ -321,15 +378,22 @@ body:has(#share-solution[open]:not(.leaving)) :is(#history-dialog,#review)[open]
  <div class="panel-body" id="history-detail" hidden></div>
 </dialog>
 <dialog class="game-panel" id="review" aria-labelledby="review-title">
+ <div class="result-frame" aria-hidden="true"></div>
  <header class="panel-head"><h2 id="review-title">Word Check</h2>
+  <span class="game-time" id="result-time" hidden></span>
   <button id="close-review" type="button" class="panel-action panel-icon" aria-label="Close word check" autofocus><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
  </header>
+ <div id="result-board" hidden></div>
  <div class="panel-body">
   <div id="review-state" role="status" hidden><strong id="review-state-title"></strong><p id="review-detail"></p><button class="panel-action main-action" id="review-retry" type="button" hidden>Try Again</button></div>
   <ul id="review-list" aria-label="Word results"></ul>
   <p id="review-note"></p>
   <p id="definition-credit" hidden>Wiktionary via <a href="https://dictionaryapi.dev/" target="_blank" rel="noreferrer">Free Dictionary API</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA 3.0</a></p>
  </div>
+ <footer id="result-actions" hidden>
+  <button class="panel-action main-action" id="result-share" type="button">Share Image</button>
+  <button class="panel-action" id="keep-playing" type="button">Keep Playing</button>
+ </footer>
 </dialog><canvas id="parade" aria-hidden="true" hidden></canvas>
 <dialog class="game-panel" id="rooms" aria-labelledby="room-title">
  <header class="panel-head"><h2 id="room-title">Play Together</h2>
@@ -353,10 +417,10 @@ body:has(#share-solution[open]:not(.leaving)) :is(#history-dialog,#review)[open]
 import {fitPanel,watchEdges} from './panel.mjs';
 for(const dialog of document.querySelectorAll('.game-panel'))watchEdges(dialog);
 import {wordsOnBoard,arrangementKey,validatedWins} from "./rules.mjs";
-import {definitionFor} from "./definitions.mjs";
+import {definitionFor,createDefinitionPreloader,resultDefinition} from "./definitions.mjs";
 const $=id=>document.getElementById(id), table=$('table');
 const key='qless-tabletop-v5';
-import {createArchive,deviceId,newId,setupHistory} from './history.mjs';
+import {boardImage,createArchive,deviceId,newId,setupHistory} from './history.mjs';
 import {drawGrid,openShare,timeLabel} from './share.mjs';
 let storage,device;
 try{device=deviceId(localStorage);storage=localStorage}catch{device=newId()}
@@ -370,14 +434,60 @@ setupHistory(archive,()=>clockOn,!!storage);
 window.addEventListener('online',archive.flush);
 void archive.flush();
 let gameId=newId();
+const definitions=createDefinitionPreloader(lookupWords);
+let resultTimer,resultInterrupted;
+function cancelResult(){
+ resultInterrupted=true;
+ document.body.classList.remove('finishing');
+}
+// A player who already started another move or opened a tool keeps control.
+document.addEventListener('pointerdown',cancelResult,true);
+document.addEventListener('keydown',cancelResult,true);
 function clearShare(){
+ clearTimeout(resultTimer);
+ if(resultTimer)paintClock();
+ resultTimer=null;
+ cancelResult();definitions.cancel();
  $('share-open').hidden=true;
  $('share-open').onclick=null;
 }
-function offerShare(board,elapsedMs){
+function offerShare(board,elapsedMs,fresh){
  const snapshot=board.map(d=>({...d}));
- $('share-open').hidden=false;
- $('share-open').onclick=()=>openShare({board:snapshot,elapsedMs,clockOn});
+ const words=[...new Set(wordsOnBoard(snapshot).words.map(w=>w.word))];
+ for(const word of words)void definitionFor(word);
+ const share=$('share-open'),clock=$('clock'),toolbar=share.parentElement;
+ const onShare=()=>openShare({board:snapshot,elapsedMs,clockOn});
+ share.onclick=onShare;
+ // Use the panel's animation clock for every visible sign of a new solve.
+ // Another player may already have moved a die before the next frame.
+ function present(animate){
+  if(share.onclick!==onShare)return;
+  resultTimer=null;
+  const before=animate&&toolbar.offsetWidth;
+  const first=!clock.classList.contains('solved');
+  share.hidden=false;
+  paintClock();
+  if(fresh)msg('Solved!');
+  if(!animate)return;
+  const after=toolbar.offsetWidth;
+  animate(toolbar,{width:before+'px',overflow:'clip'},{width:after+'px',overflow:'clip'});
+  animate(share,{opacity:0,transform:'scale(.8)'},{opacity:1,transform:'none'});
+  if(first&&!clock.hidden)animate(clock,
+   {backgroundColor:'transparent',borderColor:'var(--line)',color:'var(--muted)'},
+   {backgroundColor:'var(--mint)',borderColor:'var(--mint)',color:'var(--ink)'});
+ }
+ if(!fresh||document.querySelector('dialog[open]'))return present();
+ resultInterrupted=false;
+ const reveal=()=>{
+  document.body.classList.remove('finishing');
+  if(resultInterrupted||document.hidden||active.size||rolling||staging||document.querySelector('dialog[open]'))return present();
+  showResult({board:snapshot,words,elapsedMs,clockOn},present);
+ };
+ resultTimer=setTimeout(()=>{
+  if(reduced.matches||resultInterrupted)return reveal();
+  document.body.classList.add('finishing');
+  resultTimer=setTimeout(reveal,300);
+ },reduced.matches?250:370);
 }
 // Face sets transcribed by owners of the physical game.
 const faces=['MMLLBY','VFGKPP','HHNNRR','DFRLLW','RRDLGG','XKBSZN','WHHTTP','CCBTJD','CCMTTS','OIINNY','AEIOUU','AAEEOO'];
@@ -692,40 +802,52 @@ table.onpointerup=e=>{release(e);if(e.pointerType!=='touch')presence(e,true)};
 table.onpointercancel=release;table.onlostpointercapture=release;table.onpointerleave=e=>presence(e,false);
 $('roll').onclick=()=>{if(rolling||active.size)return;if(roomState){act({op:'roll',round:roomState.round,board:spread(roll())}).catch(()=>{});return}animateRoll(copy())};
 let confettiFrame=0;
-function cornerConfetti(w,h,colors,r=Math.random){
- const count=w<470?80:120;
- return Array.from({length:count},(_,i)=>{
-  const fromRight=!!(i&1),fromBottom=!!(i&2),dx=fromRight?-1:1;
-  const edgeX=5+r()*15,edgeY=5+r()*15;
-  return {x:fromRight?w-edgeX:edgeX,y:fromBottom?h-edgeY:edgeY,
-   vx:dx*Math.min(560,w*.72)*(.48+r()*.71),
-   vy:fromBottom?-Math.min(h*1.36,900)*(.63+r()*.48):Math.min(h*.46,300)*(.45+r()*.7),
-   turn:r()*7-3.5,phase:r()*6.28,t:r()*.13,w:4+r()*5,h:8+r()*9,color:colors[Math.floor(r()*colors.length)]};
+function boardConfetti(w,h,colors,r=Math.random){
+ // Two small fans. Scale launch speed with gravity so the arc fits the board.
+ const gravity=h*2.65;
+ return Array.from({length:72},(_,i)=>{
+  const right=i%2===1,edge=4+r()*w*.12;
+  return {x:right?w-edge:edge,y:h*(.84+r()*.12),
+   vx:(right?-1:1)*w*(.055+r()*.74),
+   vy:-Math.sqrt(2*gravity*h*(.31+r()*.52)),gravity,
+   turn:r()*10-5,phase:r()*6.28,t:r()*.11,w:3+r()*3,h:5+r()*5,color:colors[Math.floor(r()*colors.length)]};
  });
+}
+function stopConfetti(){
+ cancelAnimationFrame(confettiFrame);
+ const canvas=$('parade');
+ if(!canvas.hidden){canvas.hidden=true;document.body.append(canvas)}
 }
 function celebrate(){
  if(reduced.matches)return;
  const canvas=$('parade'),ctx=canvas.getContext('2d');if(!ctx)return;
- cancelAnimationFrame(confettiFrame);
- const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+ stopConfetti();
+ const board=$('result-board').getBoundingClientRect();
+ const {width:w,height:h}=board,dpr=Math.min(devicePixelRatio||1,2);
+ // Draw only over the miniature board, leaving the heading and words clear.
+ $('result-board').append(canvas);
  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
  canvas.hidden=false;ctx.setTransform(dpr,0,0,dpr,0,0);
- const colors=['#d7f97f','#a0dcc3','#fff0ae','#b8b4ef','#efb295','#fff7e2'];
- const pieces=cornerConfetti(w,h,colors);
- const start=performance.now(),life=2.65;
+ const colors=['#d7f97f','#7ae3bf','#ffd06a','#c2b3ff','#ff9b7a','#fff7e2'];
+ const pieces=boardConfetti(w,h,colors);
+ const start=performance.now(),life=1.8;
  function frame(now){
   const t=(now-start)/1000;
   ctx.clearRect(0,0,w,h);
   for(const p of pieces){
    const dt=t-p.t;if(dt<0)continue;
-   const fog=cap((life-t)/.68,0,1),drag=1-Math.exp(-dt*.95);
-   const x=p.x+p.vx*drag+9*Math.sin(dt*3+p.phase),y=p.y+p.vy*dt+dt*dt*h*.44;
-   if(y>h+20||x< -20||x>w+20)continue;
+   const x=p.x+p.vx*(1-Math.exp(-dt*1.65))*.6+6*Math.sin(dt*5+p.phase);
+   const y=p.y+p.vy*dt+.5*p.gravity*dt*dt;
+   if(y>h+8||y< -8)continue;
+   const edge=cap((Math.abs(x/w-.5)-.15)*4,0,1);
+   const fade=cap(Math.min(y,h-y)/18,0,1)*cap((life-t)/.45,0,1);
    ctx.save();ctx.translate(x,y);ctx.rotate(p.phase+p.turn*dt);
-   ctx.scale(1,.22+.78*Math.abs(Math.cos(dt*4+p.phase)));ctx.globalAlpha=fog;
-   ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-p.w/2,-p.h/2,p.w,p.h,1.3);ctx.fill();ctx.restore();
+   ctx.scale(1,.22+.78*Math.abs(Math.cos(dt*6+p.phase)));
+   ctx.globalAlpha=fade*(.45+.55*edge)*cap(dt/.08,0,1);
+   ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(-p.w/2,-p.h/2,p.w,p.h,1.2);ctx.fill();ctx.restore();
   }
-  if(t<life)confettiFrame=requestAnimationFrame(frame);else canvas.hidden=true;
+  if(t<life)confettiFrame=requestAnimationFrame(frame);
+  else stopConfetti();
  }
  confettiFrame=requestAnimationFrame(frame);
 }
@@ -751,64 +873,211 @@ function lookupWords(words){
  });
 }
 $('close-review').onclick=()=>$('review').close();
-$('review').addEventListener('close',()=>{reviewRun++;$('check').removeAttribute('aria-busy')});
-function showVictory(at,animate=true){
- finishClock(at);msg('Solved!');if(animate)celebrate();
+$('keep-playing').onclick=leaveResult;
+$('review').oncancel=event=>{
+ if($('review').dataset.reviewState==='solved'){event.preventDefault();leaveResult()}
+};
+$('review').addEventListener('close',()=>{
+ reviewRun++;$('check').removeAttribute('aria-busy');
+ openingResult=null;
+ $('result-actions').inert=resultBody.inert=false;
+ $('result-share').onclick=null;
+ $('review').classList.remove('leaving','returning');
+ stopConfetti();
+});
+// Keep the completion time at the actual drop if the dictionary needs a retry.
+let autoRun=0,settledAt=0;
+function finishSolo(signature,at){
+ const fresh=!soloWins.has(signature);
+ if(fresh){
+  const duration=clockEnd===null?Math.max(0,at-clockStart):null;
+  void archive.record(gameId,dice,at,duration);
+  soloWins.add(signature);finishClock(at,true);storeClock();
+ }
+ offerShare(dice,signature===soloWins.values().next().value&&clockEnd!==null?Math.max(0,clockEnd-clockStart):null,fresh);
 }
-let autoRun=0;
 async function autoCheckSolo(){
  const run=++autoRun;
+ if(roomState)return;
  clearShare();
- if(roomState||staging||active.size||rolling)return;
+ if(staging||active.size||rolling)return;
  const {complete,words}=wordsOnBoard(dice);
- if(!complete)return;
- const at=Date.now(),signature=arrangementKey(dice);
+ if(!complete){definitions.schedule(words);return}
+ settledAt=Date.now();
+ const signature=arrangementKey(dice);
 
  try{
   const dict=await lookupWords(words.map(({word})=>word));
-  if(run===autoRun&&!roomState&&!staging&&!active.size&&!rolling&&words.every(({word})=>dict.has(word))){
-   if(!soloWins.has(signature)){
-    const duration=clockEnd===null?Math.max(0,at-clockStart):null;
-    void archive.record(gameId,dice,at,duration);
-    soloWins.add(signature);showVictory(at);storeClock();
-   }
-   offerShare(dice,signature===soloWins.values().next().value&&clockEnd!==null?Math.max(0,clockEnd-clockStart):null);
+  if(run!==autoRun||roomState||staging||active.size||rolling)return;
+  if(!words.every(({word})=>dict.has(word))){
+   definitions.schedule(words);return;
   }
+  finishSolo(signature,settledAt);
  }catch{/* Manual Check can still retry the word list. */}
 }
+let openingResult=null;
+const resultBody=$('review').querySelector('.panel-body');
+const updateOverflow=watchEdges(resultBody,52);
+function startReview(solved){
+ $('review-title').textContent=solved?'Solved!':'Word Check';
+ $('close-review').hidden=solved;
+ $('review-title').tabIndex=-1;
+ $('result-actions').hidden=$('result-board').hidden=!solved;
+ $('result-time').hidden=true;
+ $('result-board').replaceChildren();
+ $('review-list').replaceChildren();
+ $('review').querySelector('.panel-body').scrollTop=0;
+ $('review-note').textContent='';$('definition-credit').hidden=true;
+ $('review').scrollTop=0;
+ return ++reviewRun;
+}
+function showResult(solution,present){
+ const run=startReview(true);
+ $('result-board').append(boardImage(solution));
+ if(solution.clockOn&&solution.elapsedMs!=null){
+  const time=$('result-time');
+  time.replaceChildren($('clock-toggle').querySelector('svg').cloneNode(true),timeLabel(solution.elapsedMs));
+  time.hidden=false;
+ }
+ const entries=solution.words.map(word=>appendWord(word,true,false));
+ $('result-share').onclick=()=>openShare(solution);
+ reviewState('solved');
+ $('review-title').focus({preventScroll:true});
+
+ const settled=fillDefinitions(entries,run,!reduced.matches);
+ if(reduced.matches)return present?.();
+ // Offscreen actions can't intercept a tap meant for the underlying dice.
+ $('result-actions').inert=resultBody.inert=true;
+ const active=()=>run===reviewRun&&$('review').open;
+ openingResult=new Promise(resolve=>requestAnimationFrame(resolve))
+  .then(()=>active()?moveResult(false,present):present?.())
+  .then(()=>{
+   if(!active())return;
+   openingResult=null;
+   $('result-actions').inert=resultBody.inert=false;
+   settled();updateOverflow();
+   if(!$('review').classList.contains('leaving')&&!document.querySelector('#share-solution')&&!resultBody.scrollTop)celebrate();
+  });
+}
+function moveResult(leaving,present){
+ const panel=$('review'),canvas=$('result-board').firstElementChild;
+ const duration=leaving?330:485;
+ const timing={duration,easing:'cubic-bezier(.34,.05,.18,1)',direction:leaving?'reverse':'normal',fill:'both'};
+ const effects=[];
+ function animate(el,initial,final,options={}){
+  effects.push(el.animate([initial,final],{...timing,...options}));
+ }
+ present?.(animate);
+ const rect=canvas.getBoundingClientRect();
+ const tiles=elements.map(el=>el.getBoundingClientRect());
+ const center=axis=>(Math.min(...tiles.map(r=>r[axis]))+Math.max(...tiles.map(r=>r[axis])))/2;
+ const startScale=.965;
+ // Account for the panel's scale around the center of the viewport.
+ const dx=(center('x')+tiles[0].width/2-innerWidth/2)/startScale+innerWidth/2-rect.x-rect.width/2;
+ const dy=(center('y')+tiles[0].height/2-innerHeight/2)/startScale+innerHeight/2-rect.y-rect.height/2;
+ const fit=Math.min(rect.width/canvas.width,rect.height/canvas.height);
+ const zoom=cell*scale/(Number(canvas.dataset.step)*fit*startScale);
+ // The canvas is centered on the occupied cells, just like the live dice.
+ if(Number.isFinite(zoom)){
+  animate(canvas,{transform:'translate('+dx+'px,'+dy+'px) scale('+zoom+')',opacity:leaving?1:.69},{transform:'none',opacity:1});
+ }else animate(canvas,{opacity:0},{opacity:1});
+ // Fade the panel surface independently so the dice stay opaque in flight.
+ animate(panel,{scale:String(startScale)},{scale:'1'});
+ animate(panel.querySelector('.result-frame'),{opacity:0},{opacity:1},leaving?{duration:230,easing:'ease-out'}:{});
+ animate($('result-board'),{backgroundColor:'transparent'},{backgroundColor:'var(--desk)'},leaving?{duration:210,easing:'ease-out'}:{});
+ for(const node of panel.querySelectorAll('.panel-head,#review-list,#definition-credit,#result-actions')){
+  animate(node,{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'},
+   {duration:leaving?155:230,delay:leaving?0:205});
+ }
+ return Promise.allSettled(effects.map(a=>a.finished)).then(()=>effects.forEach(a=>a.cancel()));
+}
+async function leaveResult(){
+ const dialog=$('review');
+ if(dialog.classList.contains('leaving'))return;
+ dialog.classList.add('leaving');
+ stopConfetti();
+ if(openingResult)await openingResult;
+ if(!dialog.open)return;
+ if(!reduced.matches){
+  dialog.classList.add('returning');
+  await moveResult(true);
+ }
+ dialog.close();
+}
+$('result-share').prepend($('share-open').querySelector('svg').cloneNode(true));
 function reviewState(state,title='',detail='',retry=false){
  $('review').dataset.reviewState=state;
  $('review-state').hidden=!title;$('review-state-title').textContent=title;
  $('review-detail').textContent=detail;$('review-retry').hidden=!retry;
  if(!$('review').open)$('review').showModal();
 }
-function wordVerdict(ok,reason='Not valid'){
+function wordVerdict(ok,reason='Not in word list'){
  const label=document.createElement('span');
  const glyph=document.createElementNS('http://www.w3.org/2000/svg','svg');
  const path=document.createElementNS(glyph.namespaceURI,'path');
  glyph.setAttribute('viewBox','0 0 18 18');glyph.setAttribute('class','icon');glyph.setAttribute('aria-hidden','true');
  path.setAttribute('d',ok?'m4 9 3 3 7-7':'m5 5 8 8m0-8-8 8');
  glyph.append(path);label.className='word-verdict';label.toggleAttribute('data-invalid',!ok);
- label.append(glyph,ok?'Valid':reason);return label;
+ const text=document.createElement('span');
+ if(ok)text.className='sr-only';
+ text.textContent=ok?'Valid':reason;
+ label.append(glyph,text);return label;
 }
-async function addDefinition(li,word,run){
- const meaning=await definitionFor(word);
- if(!meaning||run!==reviewRun||!li.isConnected)return;
+function appendWord(word,valid,showVerdict=true){
+ const li=document.createElement('li'),spelling=document.createElement('strong');
+ spelling.textContent=word[0]+word.slice(1).toLowerCase();
+ const head=document.createElement('span');head.className='word-head';head.append(spelling);li.append(head);
+ if(showVerdict)li.append(wordVerdict(valid));
+ $('review-list').append(li);
+ if(!valid)return;
+ li.setAttribute('aria-busy','true');
+ return {li,word};
+}
+// Paint cache hits before the first frame. Batch the rest, keeping the target
+// board still while the dice fly in, even when requests finish mid-animation.
+function fillDefinitions(entries,run,flying=false){
+ const panel=$('review'),late=[];
+ let painted=false,done=false;
+ requestAnimationFrame(()=>{painted=true});
+ const current=()=>run===reviewRun&&panel.open&&!panel.classList.contains('leaving');
+ function flush(){
+  if(done&&!flying&&late.length&&current())fitPanel(panel,()=>late.forEach(renderDefinition));
+ }
+ Promise.all(entries.filter(Boolean).map(async entry=>{
+  entry.meaning=await definitionFor(entry.word);
+  if(!current())return;
+  if(!painted)renderDefinition(entry);
+  else late.push(entry);
+ })).then(()=>{done=true;flush()});
+ return ()=>{flying=false;flush()};
+}
+function renderDefinition({li,word,meaning}){
+ li.removeAttribute('aria-busy');
+ if(!meaning)return;
  const line=document.createElement('p'),source=document.createElement('a');
  source.href=meaning.source;source.target='_blank';source.rel='noreferrer';
- source.textContent=meaning.part;
- source.setAttribute('aria-label',meaning.part+' · '+word+' on Wiktionary');
- line.append(source,' · '+meaning.text);li.append(line);
+ source.setAttribute('aria-label',word+', '+meaning.part+' on Wiktionary');
+ if($('review').dataset.reviewState==='solved'){
+  const spelling=li.querySelector('strong');
+  source.textContent=spelling.textContent;
+  spelling.replaceChildren(source);
+  line.textContent=resultDefinition(meaning.text);
+ }else{
+  source.textContent=meaning.part;
+  li.querySelector('.word-head').append(source);
+  line.textContent=meaning.text;
+ }
+ li.append(line);
  $('definition-credit').hidden=false;
 }
 async function checkWords(){
- const dialog=$('review'),list=$('review-list'),btn=$('check');
+ const list=$('review-list'),btn=$('check');
  const board=()=>roomState?.board??dice,boardKey=()=>board().map(d=>[d.letter,d.x,d.y].join(',')).join('|');
- const run=++reviewRun;
+ if(document.activeElement===$('review-retry'))$('review-title').focus({preventScroll:true});
+ const run=startReview(false);
  const key=boardKey(),{overlap,words,shortRuns,complete}=wordsOnBoard(board());
- list.replaceChildren();$('review-note').textContent='';$('definition-credit').hidden=true;
  if(active.size||rolling||overlap||Object.keys(roomState?.locks??{}).length){
-  reviewState('moving','Tiles are moving','Check again when they’re down.',true);return;
+  reviewState('moving','Dice are moving','',true);return;
  }
  function showShortRuns(){
   if(!shortRuns.length)return;
@@ -817,13 +1086,12 @@ async function checkWords(){
    spelling.textContent=word;
    const run=document.createElement('span');
    run.className='short-run';run.append(spelling,' '+label.toLowerCase());
-   li.append(run,wordVerdict(false,'Too short'));list.append(li);
+   li.append(run,wordVerdict(false,'3 letters minimum'));list.append(li);
   }
-  $('review-note').textContent='Words need at least 3 letters, even where they cross.';
  }
  if(!words.length){
   if(shortRuns.length){showShortRuns();reviewState('results')}
-  else reviewState('empty','No words yet','Make a word with 3 or more letters.');
+  else reviewState('empty','Words need at least 3 letters.');
   return;
  }
  const pending=setTimeout(()=>{if(run===reviewRun)reviewState('checking','Checking words…')},220);
@@ -831,20 +1099,26 @@ async function checkWords(){
  try{
   const dict=await lookupWords(words.map(({word})=>word));
   if(run!==reviewRun)return;
-  if(key!==boardKey()){reviewState('changed','Board changed','Check the new arrangement.',true);return}
-  showShortRuns();
-  const unique=[...new Set(words.map(({word})=>word))],valid=unique.every(word=>dict.has(word));
-  for(const word of unique){
-   const li=document.createElement('li'),spelling=document.createElement('strong');
-   spelling.textContent=word;li.append(spelling,wordVerdict(dict.has(word)));list.append(li);
-   if(dict.has(word))addDefinition(li,word,run);
-  }
-  if(valid&&!complete&&!shortRuns.length)$('review-note').textContent='Connect all 12 dice.';
-  reviewState('results');
+  if(key!==boardKey()){reviewState('changed','Board changed','',true);return}
+  fitPanel($('review'),()=>{
+   showShortRuns();
+   const unique=[...new Set(words.map(({word})=>word))],valid=unique.every(word=>dict.has(word));
+   const entries=unique.map(word=>appendWord(word,dict.has(word)));
+   if(valid&&!complete&&!shortRuns.length)$('review-note').textContent='Connect all 12 dice.';
+   reviewState('results');
+   if(complete&&valid&&!roomState&&!active.size&&!rolling&&!staging){
+    const signature=arrangementKey(dice);
+    if(!soloWins.has(signature)){
+     autoRun++;
+     finishSolo(signature,settledAt||Date.now());
+    }
+   }
+   fillDefinitions(entries,run);
+  });
  }catch{
   if(run!==reviewRun)return;
   if(key===boardKey())showShortRuns();
-  reviewState('error','Word list unavailable','Try again in a moment.',true);
+  reviewState('error','Word list unavailable','',true);
  }
  finally{clearTimeout(pending);if(run===reviewRun)btn.removeAttribute('aria-busy')}
 }
@@ -876,12 +1150,16 @@ function paintClock(){
  }
 }
 function resetClock(at){
- clearShare();autoRun++;
+ clearShare();autoRun++;settledAt=0;
  clockStart=Number.isFinite(at)?at:Date.now();clockEnd=null;
  if(!roomState){gameId=newId();soloWins.clear()}
  storeClock();paintClock();
 }
-function finishClock(at){if(clockEnd===null){clockEnd=at;storeClock();paintClock()}}
+function finishClock(at,deferPaint=false){
+ if(clockEnd!==null)return;
+ clockEnd=at;storeClock();
+ if(!deferPaint)paintClock();
+}
 $('clock-toggle').onclick=()=>{clockOn=!clockOn;try{localStorage.setItem('qless-clock-on',clockOn?'on':'off')}catch{}paintClock()};
 setInterval(()=>{if(clockOn&&clockEnd===null&&!document.hidden)paintClock()},250);
 const roomId=()=>new URL(location.href).searchParams.get('room');
@@ -1250,12 +1528,16 @@ function applyRoom(r,seq=0){
   s.presenceSeq=seq;paintRoomCount(r.peers);renderPeers(r.peers);
  }
  if(changed&&carries.size)requestNetworkDraw();
- if(r.solvedAt){if(freshWin)showVictory(r.solvedAt);else finishClock(r.solvedAt);}
+ if(changed)clearShare();
+ if(r.solvedAt)finishClock(r.solvedAt,freshWin);
  if(changed){
-  clearShare();
-  if(r.solvedAt&&!Object.keys(r.locks).length&&wins.includes(arrangementKey(r.board))&&wordsOnBoard(r.board).complete){
-   offerShare(r.board,r.elapsedMs??null);
+  if(!Object.keys(r.locks).length){
+   const {words,complete}=wordsOnBoard(r.board);
+   if(r.solvedAt&&complete&&wins.includes(arrangementKey(r.board))){
+    offerShare(r.board,r.elapsedMs??null,freshWin);
+   }else definitions.schedule(words);
   }
+  if(freshWin&&!resultTimer)paintClock();
   persistShared();
  }
 }

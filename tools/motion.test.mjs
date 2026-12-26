@@ -66,19 +66,21 @@ test('first remote sample starts from the displayed tile and continues toward th
  for(let i=0;i<150;i++)[p,v,busy]=step(p,v,target,1/120,false);
  assert.deepEqual(p,target);assert(!busy);
 });
-test('confetti launches evenly from all four edges toward the board',()=>{
- const a=html.indexOf('function cornerConfetti('),b=html.indexOf('function celebrate(',a);
- const emit=new Function(html.slice(a,b)+'return cornerConfetti;')();
- for(const [w,h] of [[320,560],[1280,720]]){
-  const quadrants=[0,0,0,0];
-  for(const p of emit(w,h,['#fff'],()=>.5)){
-   const right=p.x>w/2,bottom=p.y>h/2;
-   quadrants[Number(right)+2*Number(bottom)]++;
-   assert(Math.min(p.x,w-p.x)<20&&Math.min(p.y,h-p.y)<20);
-   assert(right?p.vx<0:p.vx>0);
-   assert(bottom?p.vy<0:p.vy>0);
+test('the celebration rises from both sides and stays scaled to the board',()=>{
+ const a=html.indexOf('function boardConfetti('),b=html.indexOf('function stopConfetti(',a);
+ const emit=new Function(html.slice(a,b)+'return boardConfetti;')();
+ for(const [w,h] of [[260,128],[400,242]]){
+  for(const seed of [0,.5,.999]){
+   const pieces=emit(w,h,['#fff'],()=>seed);
+   assert.equal(pieces.filter(p=>p.x<w/2).length,pieces.length/2);
+   for(const p of pieces){
+    assert(p.x>w/2?p.vx<0:p.vx>0);
+    assert(p.y>h*.8&&p.vy<0);
+    const apex=p.y-p.vy*p.vy/(2*p.gravity);
+    assert(apex>=0&&apex<h*.6);
+    assert(-2*p.vy/p.gravity+p.t<1.8);
+   }
   }
-  assert(quadrants[0]>0&&quadrants.every(n=>n===quadrants[0]));
  }
 });
 

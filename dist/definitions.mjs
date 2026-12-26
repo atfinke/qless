@@ -1,6 +1,37 @@
 // Word Check is authoritative locally. This lookup only supplies optional text.
 const cache=new Map();
 
+// Use a complete first sense in the summary. Word Check keeps the extra context.
+export function resultDefinition(text){
+ const first=text.split(/(?<=[.!?])\s+(?=[A-Z])/)[0];
+ if(first.length<80)return first;
+ const short=first.split(/, (?:especially |usually |frequently |comprising |when |of (?:highly |various )|cultivated )|; /)[0];
+ return short.length>=30&&short!==first?short+'.':first;
+}
+
+// Wait for a settled board. A move can invalidate the list even while the
+// local word worker is still loading its dictionary.
+export function createDefinitionPreloader(acceptedWords){
+ let timer,revision=0;
+ function cancel(){
+  clearTimeout(timer);
+  revision++;
+ }
+ function schedule(words){
+  cancel();
+  const current=revision;
+  const unique=[...new Set(words.map(({word})=>word))];
+  if(!unique.length)return;
+  timer=setTimeout(async()=>{
+   try{
+    const valid=await acceptedWords(unique);
+    if(current===revision)for(const word of valid)void definitionFor(word);
+   }catch{/* Word Check can retry the local dictionary later. */}
+  },320);
+ }
+ return {schedule,cancel};
+}
+
 async function lookup(word){
  const response=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+word,{
   credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(3500)
@@ -16,8 +47,10 @@ async function lookup(word){
    if(typeof part!=='string'||!/^[a-z -]{1,28}$/.test(part))continue;
    for(const {definition} of definitions){
     if(typeof definition!=='string')continue;
-    const text=definition.trim();
-    if(!text||text.length>180||/[<>]/.test(text)||/^(plural|alternative (form|spelling)) of /i.test(text))continue;
+    let text=definition.trim();
+    // Keep the primary sense when a second clause is what made it long.
+    if(text.length>180&&text.includes(';'))text=text.split(';',1)[0].trimEnd()+'.';
+    if(!text||text.length>280||/[<>]/.test(text)||/^(plural|alternative (form|spelling)) of /i.test(text))continue;
     return {text,part,source};
    }
   }
